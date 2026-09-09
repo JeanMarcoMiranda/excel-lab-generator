@@ -6,7 +6,7 @@ todos los archivos creados dentro de ``salida/``.
 
 import argparse
 
-from modulos.laboratorios import crear_semana_02, crear_semana_03
+from modulos.laboratorios import crear_semana_02, crear_semana_03, crear_semana_04
 from modulos.planillas import crear_planillas
 
 
@@ -14,6 +14,7 @@ def generar_laboratorios():
     rutas = [
         crear_semana_02(),
         crear_semana_03(),
+        crear_semana_04(),
     ]
     return rutas
 
