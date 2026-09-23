@@ -5,6 +5,8 @@ todos los archivos creados dentro de ``salida/``.
 """
 
 import argparse
+import subprocess
+import sys
 
 from modulos.laboratorios import (
     crear_semana_02,
@@ -32,6 +34,17 @@ def generar_planillas():
     return rutas
 
 
+def verificar(rutas):
+    """Ejecuta el verificador de salida/ sobre los archivos generados."""
+    if not rutas:
+        return
+    comando = [sys.executable, "verificar.py"] + rutas
+    proc = subprocess.run(comando)
+    if proc.returncode != 0:
+        print("\nLa verificación falló; revisa los errores reportados arriba.")
+        sys.exit(proc.returncode)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Genera laboratorios de Excel y planillas de notas.",
@@ -46,16 +59,25 @@ def main():
         action="store_true",
         help="Genera solo las planillas de notas por curso.",
     )
+    parser.add_argument(
+        "--verificar",
+        action="store_true",
+        help="Después de generar, verifica la salida con verificar.py.",
+    )
     args = parser.parse_args()
 
     if not (args.laboratorios or args.planillas):
         args.laboratorios = True
         args.planillas = True
 
+    rutas = []
     if args.laboratorios:
-        generar_laboratorios()
+        rutas.extend(generar_laboratorios())
     if args.planillas:
-        generar_planillas()
+        rutas.extend(generar_planillas())
+
+    if args.verificar:
+        verificar(rutas)
 
 
 if __name__ == "__main__":

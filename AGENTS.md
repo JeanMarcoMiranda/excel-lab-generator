@@ -5,8 +5,18 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05), `--planillas` (planillas de notas); sin flags genera ambos.
-- Solo hay una dependencia: `openpyxl` (requirements.txt). No hay tests ni lint; la verificación es ejecutar el generador y abrir el `.xlsx` resultante en `salida/`.
+- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado.
+- Solo hay una dependencia: `openpyxl` (requirements.txt). La verificación se automatiza con `verificar.py` y `make verificar`; además `make preview` renderiza `salida/` a PDF (para la revisión visual) y `make diff A=... B=...` compara dos libros con `xl`.
+
+## Verificación de salida (verificar.py)
+
+`verificar.py` (corre con el venv del proyecto, pero llama a los scripts de la skill `minimax-xlsx` con el Python del sistema, `python3 > 3.10`):
+
+- **Nivel 1 (estático):** `formula_check.py` inspecciona el XML: celdas con error cacheado, referencias a hojas inexistentes y celdas malformadas. Los `unknown_name_ref` son **avisos** (no bloquean): las funciones en español (`SUMA`, `SI`, `SUMAR.SI.CONJUNTO`…) son falsos positivos esperados del heurístico.
+- **Assert de planillas:** re-computa `_formula_puntos_tareas(hoja, posiciones, fila)` con el esquema vigente y lo compara contra la celda escrita en el archivo. Es la guarda contra la rotura silenciosa de la fórmula de puntos.
+- **Nivel 2 (dinámico):** recalcula **solo las planillas** con `libreoffice_recalc.py` (sus fórmulas son aritmética pura). En los laboratorios no se recalcula: Calc en inglés no evalúa funciones en español y marcaría errores falsos; la revisión ahí es visual (PDF).
+- **Errores de celda permitidos** (no bloquean): la bitácora de la semana 02 muestra `#DIV/0!` en `99_Solucionario_Docente!B58` y `#REF!` en `B60` a propósito. Si aparece otro `error_value`, se bloquea a menos que se registre en `ERRORES_ESPERADOS`.
+- Herramientas externas (no son dependencia del proyecto): skill `minimax-xlsx` en `.opencode/skills/`, `LibreOffice` (brew), y opcional `xl` (`uv tool install xl-agent-cli`).
 
 ## Estructura
 
