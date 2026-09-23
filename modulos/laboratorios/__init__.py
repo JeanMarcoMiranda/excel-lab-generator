@@ -3,5 +3,6 @@
 from modulos.laboratorios.semana02 import crear_semana_02
 from modulos.laboratorios.semana03 import crear_semana_03
 from modulos.laboratorios.semana04 import crear_semana_04
+from modulos.laboratorios.semana05 import crear_semana_05
 
-__all__ = ["crear_semana_02", "crear_semana_03", "crear_semana_04"]
+__all__ = ["crear_semana_02", "crear_semana_03", "crear_semana_04", "crear_semana_05"]

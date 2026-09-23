@@ -5,14 +5,14 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03), `--planillas` (planillas de notas); sin flags genera ambos.
+- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05), `--planillas` (planillas de notas); sin flags genera ambos.
 - Solo hay una dependencia: `openpyxl` (requirements.txt). No hay tests ni lint; la verificación es ejecutar el generador y abrir el `.xlsx` resultante en `salida/`.
 
 ## Estructura
 
 - `config/estilos.py`: temas centrales `Tema` (`TEMA_LAB`, `TEMA_PLANILLA`) + formatos numéricos. Regla del repo: **ningún módulo define sus propios estilos**; se importan de aquí.
 - `modulos/helpers.py`: funciones compartidas de construcción de hojas; todas reciben un `Tema`.
-- `modulos/laboratorios/`: un archivo por semana (`semana02.py`, `semana03.py`), cada uno con `crear_semana_XX(...)`.
+- `modulos/laboratorios/`: un archivo por semana (`semana02.py`, `semana03.py`, `semana04.py`, `semana05.py`), cada uno con `crear_semana_XX(...)`. La semana 05 (`semana05.py`) es la referencia más reciente y actualizada de las convenciones de diseño.
 - `modulos/planillas/generador.py`: genera planillas desde JSON en `datos/alumnos/`.
 
 ## Planillas
@@ -25,5 +25,21 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Convenciones
 
 - Código, docstrings, nombres de campos y labels en español.
-- Laboratorio: las instrucciones viven solo en la hoja `00_Guia_Laboratorio`; las hojas de ejercicios llevan solo tabla + celdas de trabajo amarillas (`celda_entrada`); `99_Solucionario_Docente` es solo para el docente. `semana02.py` hace `assert` de puntaje total == 20.
+- Laboratorio: las instrucciones viven solo en la hoja `00_Guia_Laboratorio`; las hojas de ejercicios llevan solo tabla + celdas de trabajo amarillas (`celda_entrada`); `99_Solucionario_Docente` es solo para el docente. Cada `crear_semana_XX.py` hace `assert` de puntaje total == 20.
 - Commits en español con prefijo convencional (`feat:`, `fix:`, ...).
+
+## Claves de diseño de laboratorios (claridad para el alumno)
+
+El objetivo es que el alumno entienda sin ambigüedad qué debe hacer y dónde escribir su respuesta. Reglas concretas:
+
+- **Distinguir tabla de datos vs. zona de respuestas.** La tabla de datos lleva encabezado con `fill_header` (p. ej. `00BDD7EE`) y se separa de la zona de respuestas con una fila en blanco. La zona de respuestas repite su propio encabezado ("Pregunta" / "Concepto") con el mismo `fill_header`, para que sea obvio que es un bloque nuevo de trabajo y no parte de los datos.
+- **La celda amarilla de respuesta es la única zona editable** y es siempre `celda_entrada` (fill `00FFF2CC`). El alumno escribe su fórmula allí.
+- **Sin huecos entre etiqueta y respuesta.** La etiqueta/pregunta y su celda amarilla deben quedar contiguas. Evitar columnas vacías entre ambas, ya que confunde al alumno sobre dónde escribir:
+  - En hojas con dataset ancho (01-04): la pregunta se **fusiona en `A:D`** (`ws.merge_cells(f"A{fil}:D{fil}")`, con `wrap_text` y `row_dimensions.height`) y la celda amarilla va en la columna **E**, inmediatamente a la derecha del bloque de preguntas. Usar el helper `_zona_preguntas(ws, fila, preguntas)`, que devuelve `(fila_inicio, fila_siguiente)`; cada pregunta es un `str` o una tupla `(texto, formato)`.
+  - Con `celda_entrada` predeterminado y encabezado "Concepto | Resultado" (hoja 05): la etiqueta va en la columna A y la celda amarilla en la **columna B contigua** (nunca saltar a C dejando B vacía). Los parámetros de entrada (datos editables) también usan `celda_entrada` en la columna "Valor", y su celda de observación va en la columna siguiente.
+- **Formato de respuesta coherente con lo que se pide** (`FORMATO_MONEDA`, `FORMATO_PORCENTAJE`, o `None` si es un conteo/entero). Una respuesta no debe llevar formato numérico aplicado por error.
+- **Zebra en filas de tabla** (`FILL_ZEBRA`) para leer filas largas, pero **nunca sobrescribir el relleno amarillo** de una celda editable; no pintar de zebra celdas de respuesta.
+- **Convención regional de fórmulas del curso:** separador de argumentos `;` (español), moneda `"S/" #,##0.00`, porcentaje `0.00%`. Específicamente, `SUMAR.SI.CONJUNTO(rango_suma; criterios...)`: el rango de suma va **primero** (a diferencia de `SUMAR.SI`).
+- **Cada hoja de ejercicio** lleva: encabezado con su puntaje total ("Puntaje: N pts"), `freeze_panes`, y `print_area` ajustada al contenido. El solucionario `99_Solucionario_Docente` usa `tabColor="C00000"`.
+- **El dataset está alineado** con la guía: la guía (`00_Guia_Laboratorio`) describe el contexto y los pasos de cada ejercicio, y las hojas de ejercicio presentan exactamente los mismos datos y nombres de columnas (no inventar campos que la guía no menciona).
+- **Verificar visualmente** abriendo el `.xlsx` en Excel: revisar que cada pregunta tenga su celda amarilla contigua, que los encabezados de la zona de respuestas se distinguan de los de la tabla de datos, y que no sobre decoren (zebra, fuentes o rellenos) la zona editable.
