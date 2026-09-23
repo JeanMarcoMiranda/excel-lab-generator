@@ -5,8 +5,10 @@ funciones reciben un :class:`Tema` (ver ``config.estilos``) para mantener una
 apariencia consistente sin redefinir estilos.
 """
 
+import math
+
 from openpyxl.styles import Font
-from openpyxl.utils import get_column_letter
+from openpyxl.utils import column_index_from_string, get_column_letter
 
 from config.estilos import Tema
 
@@ -19,10 +21,10 @@ def _col_letra(col) -> str:
 
 
 def _col_indice(col) -> int:
-    """Indice numericro (1-based) de una columna."""
+    """Indice numerico (1-based) de una columna."""
     if isinstance(col, int):
         return col
-    return ord(str(col).upper()) - 64
+    return column_index_from_string(str(col).upper())
 
 
 def _celda_columna(ws, fila, col):
@@ -127,8 +129,9 @@ def parrafo(ws, fila, texto, tema, col_ini=1, col_fin="G", altura=None,
     else:
         celda.font = tema.font_regular
     celda.alignment = tema.align_left
-    if altura:
-        ws.row_dimensions[fila].height = altura
+    if altura is None:
+        altura = _altura_para(texto, _ancho_merge(ws, col_ini, col_fin), minimo=17)
+    ws.row_dimensions[fila].height = altura
     return fila + 1
 
 
@@ -136,8 +139,8 @@ def lista_pasos(ws, fila_ini, pasos, tema, col_ini=1, col_fin="G"):
     """Escribe pasos numerados. Devuelve la siguiente fila libre."""
     fila = fila_ini
     for idx, paso in enumerate(pasos, start=1):
-        parrafo(ws, fila, f"{idx}.  {paso}", tema, col_ini=col_ini, col_fin=col_fin,
-                altura=25 if len(paso) > 110 else 17)
+        parrafo(ws, fila, f"{idx}.  {paso}", tema, col_ini=col_ini,
+                col_fin=col_fin)
         fila += 1
     return fila
 
@@ -190,6 +193,79 @@ def pie_pagina(ws, fila, texto_pie, tema, col_fin="G"):
     return fila + 1
 
 
+# ==============================================================================
+# Zona de preguntas (tabla de respuestas con celda amarilla)
+# ==============================================================================
+
+def _ancho_merge(ws, col_ini, col_fin) -> float:
+    """Ancho total (unidades de columna) del rango horizontal col_ini:col_fin."""
+    total = 0.0
+    for indice in range(_col_indice(col_ini), _col_indice(col_fin) + 1):
+        dims = ws.column_dimensions.get(get_column_letter(indice))
+        total += dims.width if dims is not None and dims.width else 8.43
+    return total
+
+
+def _lineas(texto, ancho_total) -> int:
+    """Estima cuantas lineas ocupara un texto en celdas fusionadas de ancho dado."""
+    chars_por_linea = max(8, int(ancho_total * 0.95))
+    return max(1, math.ceil(len(texto) / chars_por_linea))
+
+
+def _altura_para(texto, ancho_total, minimo=24) -> int:
+    """Altura de fila suficiente para mostrar ``texto`` completo (sin cortes)."""
+    return max(minimo, _lineas(texto, ancho_total) * 15 + 6)
+
+
+def zona_preguntas(ws, fila, preguntas, tema):
+    """Zona de trabajo: pregunta (texto) en A:D y celda amarilla de resultado en E.
+
+    ``preguntas`` es una lista de (texto, formato) o de solo texto (sin formato).
+    La altura de cada fila se calcula para que las preguntas largas se vean
+    completas. Retorna ``(fila_inicio, fila_siguiente)``.
+    """
+    ancho = _ancho_merge(ws, "A", "D")
+    ws.merge_cells(f"A{fila}:D{fila}")
+    celda_h = ws.cell(row=fila, column=1, value="Pregunta")
+    celda_h.font = tema.font_header
+    celda_h.fill = tema.fill_header
+    celda_h.alignment = tema.align_center
+    celda_h.border = tema.border_thin
+    for col in ("A", "B", "C", "D", "E"):
+        ws[f"{col}{fila}"].border = tema.border_thin
+        ws[f"{col}{fila}"].fill = tema.fill_header
+    celda_r = ws.cell(row=fila, column=5, value="Resultado")
+    celda_r.font = tema.font_header
+    celda_r.alignment = tema.align_center
+    fila += 1
+    inicio = fila
+    for item in preguntas:
+        texto, formato = (item, None) if isinstance(item, str) else item
+        ws.merge_cells(f"A{fila}:D{fila}")
+        c = ws.cell(row=fila, column=1, value=texto)
+        c.font = tema.font_regular
+        c.alignment = tema.align_left
+        ws.row_dimensions[fila].height = _altura_para(texto, ancho, minimo=24)
+        for col in ("A", "B", "C", "D", "E"):
+            ws[f"{col}{fila}"].border = tema.border_thin
+        celda_entrada(ws, f"E{fila}", tema, formato=formato)
+        fila += 1
+    return inicio, fila
+
+
+def respuesta_texto(ws, fila, tema, col_letra="E", minimo=24, max_altura=90):
+    """Prepara una celda amarilla para una respuesta de texto larga.
+
+    Alinea a la izquierda y deja la altura suficiente para leer el texto sin
+    que se corte dentro de la columna ``col_letra``.
+    """
+    ancho = ws.column_dimensions[col_letra].width or 8.43
+    ws[f"{col_letra}{fila}"].alignment = tema.align_left
+    lineas = max(4, _lineas("a" * 180, ancho))
+    altura = min(lineas * 15 + 6, max_altura)
+    ws.row_dimensions[fila].height = max(ws.row_dimensions[fila].height or minimo, altura)
+
+
 __all__ = [
     "nueva_hoja",
     "ajustar_anchos",
@@ -203,4 +279,6 @@ __all__ = [
     "fila_datos",
     "celda_entrada",
     "pie_pagina",
+    "zona_preguntas",
+    "respuesta_texto",
 ]
