@@ -33,6 +33,20 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 - Esquema por curso: un curso con estructura propia se registra en `esquema_para_curso(codigo_curso)` dentro de `generador.py` devolviendo `EsquemaPlanilla` (dataclasses `EsquemaPlanilla` → `HojaPlanilla` → `BloqueEvaluacion`). Sin registro se usa el esquema genérico. Para agregar un esquema nuevo hay que registrar el `codigo_curso` ahí.
 - La celda de puntos acumulados (`bloques_puntos` + `puntos`) es una fórmula Excel construida con literales (`_formula_puntos_tareas`): al cambiar cantidad/orden de bloques o etiquetas las fórmulas se rompen en silencio (solo se ven al abrir en Excel).
 
+## Cómo crear un laboratorio nuevo (nueva semana)
+
+1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (es la referencia de convenciones). Usa solo helpers de `modulos.laboratorios.api`; conserva solo el `pie(...)` local. `crear_semana_0X(...)` arma `00_Guia_Laboratorio` (instrucciones), hojas de ejercicio (tabla + celdas amarillas) y `99_Solucionario_Docente`; cierra con `assert` de puntaje total == 20.
+2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__`) y en la lista de `generar_laboratorios()` de `main.py`.
+3. Genera y verifica: `.venv/bin/python main.py --laboratorios --verificar`. Si un `error_value` nuevo es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un comentario (ver bitácora semana 02).
+4. Revisa visualmente con `make preview` (PDF en `salida/preview/`): celda amarilla contigua, encabezados de zona de respuestas distintos de la tabla, sin sobre-decoración.
+
+## Cómo crear una planilla nueva (curso o esquema)
+
+1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` con los campos obligatorios.
+2. Si el curso no usa el esquema genérico, registra su `codigo_curso` en `esquema_para_curso()` de `generador.py` devolviendo `EsquemaPlanilla` (`HojaPlanilla`/`BloqueEvaluacion`); la fórmula de puntos se deriva de `bloques_puntos` + `puntos` vía `_formula_puntos_tareas`.
+3. Genera y verifica: `.venv/bin/python main.py --planillas --verificar`. La verificación corre el assert de la fórmula de puntos (recomputa contra el esquema) y el Tier 2 (recálculo con LibreOffice).
+4. Revisa el PDF con `make preview`.
+
 ## Convenciones
 
 - Código, docstrings, nombres de campos y labels en español.
