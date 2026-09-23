@@ -54,6 +54,11 @@ ERRORES_ESPERADOS = {
         ("99_Solucionario_Docente", "B58"): "#DIV/0!",
         ("99_Solucionario_Docente", "B60"): "#REF!",
     },
+    "Laboratorio_Semana06_ProcesamientoDatos.xlsx": {
+        # Solucionario: muestra el error #N/A que produce una BUSCARV sin
+        # SI.ERROR (es el valor pedagogico que pide el ejercicio 04).
+        ("99_Solucionario_Docente", "C29"): "#N/A",
+    },
 }
 
 TIPOS_HARD = {"broken_sheet_ref", "malformed_error_cell", "file_error"}

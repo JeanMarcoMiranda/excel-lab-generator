@@ -13,6 +13,7 @@ from modulos.laboratorios import (
     crear_semana_03,
     crear_semana_04,
     crear_semana_05,
+    crear_semana_06,
 )
 from modulos.planillas import crear_planillas
 
@@ -23,6 +24,7 @@ def generar_laboratorios():
         crear_semana_03(),
         crear_semana_04(),
         crear_semana_05(),
+        crear_semana_06(),
     ]
     return rutas
 
