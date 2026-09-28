@@ -19,15 +19,21 @@ python3 -m venv .venv
 ## Uso
 
 ```bash
-.venv/bin/python main.py --laboratorios --verificar   # todo + verificación
-.venv/bin/python main.py --laboratorios --semana 06   # solo una semana
-.venv/bin/python main.py --planillas                  # solo planillas
-.venv/bin/python main.py --listar                     # semanas registradas
+.venv/bin/python main.py --laboratorios --semana 06 --verificar  # un lab (uso diario)
+.venv/bin/python main.py --laboratorios --todos --verificar      # todos los labs (solo explícito)
+.venv/bin/python main.py --planillas                             # solo planillas
+.venv/bin/python main.py --listar                                # semanas registradas
 .venv/bin/python main.py --salida /tmp/demo --planillas
 ```
 
-Atajos `make`: `gen`, `verificar`, `test`, `lint`, `preview` (PDF en
+> `--laboratorios` requiere selector: `--semana XX` (repetible) o `--todos`.
+> Sin flags el CLI falla con ayuda en vez de regenerar todo por accidente.
+
+Atajos `make`: `lab SEMANA=06` (un lab), `labs` (todos), `verificar`
+(solo verifica lo ya generado), `test`, `lint`, `preview` (PDF en
 `salida/preview/` para revisión visual), `diff A=... B=...` (requiere `xl`).
+Agrega `VERIFY=1` a `lab`/`labs` para verificar al generar
+(ej. `make lab SEMANA=06 VERIFY=1`).
 
 ## Estructura
 
