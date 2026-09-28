@@ -1,14 +1,30 @@
 PY := .venv/bin/python
 PY_SISTEMA := python3
 
-.PHONY: gen verificar preview diff test lint ayuda
+.PHONY: gen lab labs verificar preview diff test lint ayuda
 
-## Genera laboratorios y planillas en salida/
+## Genera un laboratorio específico (uso diario): make lab SEMANA=06 [VERIFY=1]
+lab:
+	@if [ -z "$(SEMANA)" ]; then \
+		echo "Uso: make lab SEMANA=06 [VERIFY=1]"; \
+		exit 1; \
+	fi
+	$(PY) main.py --laboratorios --semana $(SEMANA) $(if $(VERIFY),--verificar)
+
+## Genera todos los laboratorios (solo explícito): make labs [VERIFY=1]
+labs:
+	$(PY) main.py --laboratorios --todos $(if $(VERIFY),--verificar)
+
+## Compatibilidad: gen ahora exige SEMANA (delega en lab para no regenerar todo por accidente)
 gen:
-	$(PY) main.py
+	@if [ -z "$(SEMANA)" ]; then \
+		echo "Uso: make lab SEMANA=06 | make labs"; \
+		exit 1; \
+	fi
+	$(MAKE) lab SEMANA=$(SEMANA) VERIFY=$(VERIFY)
 
-## Genera y verifica los archivos con verificar.py (niveles 1/2 + asserts)
-verificar: gen
+## Verifica los archivos ya generados en salida/ (no regenera)
+verificar:
 	$(PY) verificar.py
 
 ## Corre la suite de tests (pytest)

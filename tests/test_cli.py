@@ -18,6 +18,42 @@ def test_semana_desconocida_falla():
         main.main(["--laboratorios", "--semana", "99"])
 
 
+def test_laboratorios_sin_selector_falla():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main(["--laboratorios"])
+
+
+def test_semana_y_todos_excluyentes():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main(["--laboratorios", "--semana", "06", "--todos"])
+
+
+def test_semana_sin_laboratorios_falla():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main(["--planillas", "--semana", "06"])
+
+
+def test_todos_sin_laboratorios_falla():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main(["--planillas", "--todos"])
+
+
+def test_sin_flags_falla():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main([])
+
+
+def test_laboratorios_todos_genera_todas(tmp_path):
+    from modulos.laboratorios import REGISTRO_SEMANAS
+    rutas = main.generar_laboratorios(solo=None, output_dir=tmp_path / "labs")
+    assert len(rutas) == len(REGISTRO_SEMANAS)
+
+
 def test_generar_laboratorio_en_salida_custom(tmp_path):
     rutas = main.generar_laboratorios(solo=["03"], output_dir=tmp_path / "labs")
     assert len(rutas) == 1
