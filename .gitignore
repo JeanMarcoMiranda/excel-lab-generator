@@ -10,3 +10,8 @@ __pycache__/
 
 # Salidas generadas por el proyecto
 salida/
+
+# Contexto local del docente (notas de sesión, no versionar)
+notas_locales
+notas_locales.md
+notas_locales.md
