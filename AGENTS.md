@@ -5,8 +5,8 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado.
-- Solo hay una dependencia: `openpyxl` (requirements.txt). La verificación se automatiza con `verificar.py` y `make verificar`; además `make preview` renderiza `salida/` a PDF (para la revisión visual) y `make diff A=... B=...` compara dos libros con `xl`.
+- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05/06), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado. `--semana XX` (repetible, requiere `--laboratorios`) genera solo esa semana; `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`.
+- Solo hay una dependencia de runtime: `openpyxl` (requirements.txt); `requirements-dev.txt` agrega `pytest`. Tests con `make test` o `.venv/bin/python -m pytest tests/ -q`.
 
 ## Verificación de salida (verificar.py)
 
@@ -24,6 +24,7 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 - `modulos/helpers.py`: funciones compartidas de construcción de hojas; todas reciben un `Tema`.
 - `modulos/laboratorios/api.py`: interfaz común de las semanas — wrappers de los helpers de `modulos/helpers.py` fijados a `TEMA_LAB` + re-export de las constantes de estilo. Las semanas **no definen sus propios estilos ni wrappers**: importan de `modulos.laboratorios.api`. Cada semana conserva solo un `pie(...)` local porque el texto del pie es específico de la semana; la semana 02 además mantiene forwarders delgados con `col_fin="H"` por defecto (las demás usan `"G"`).
 - `modulos/laboratorios/`: un archivo por semana (`semana02.py`, `semana03.py`, `semana04.py`, `semana05.py`), cada uno con `crear_semana_XX(...)`. La semana 05 (`semana05.py`) es la referencia más reciente y actualizada de las convenciones de diseño.
+- `modulos/laboratorios/__init__.py`: `REGISTRO_SEMANAS` (dict `"02".."06"` → función) es la única fuente de verdad; `main.py` genera iterando el registro ordenado.
 - `modulos/planillas/generador.py`: genera planillas desde JSON en `datos/alumnos/`.
 
 ## Planillas
@@ -36,7 +37,7 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Cómo crear un laboratorio nuevo (nueva semana)
 
 1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (es la referencia de convenciones). Usa solo helpers de `modulos.laboratorios.api`; conserva solo el `pie(...)` local. `crear_semana_0X(...)` arma `00_Guia_Laboratorio` (instrucciones), hojas de ejercicio (tabla + celdas amarillas) y `99_Solucionario_Docente`; cierra con `assert` de puntaje total == 20.
-2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__`) y en la lista de `generar_laboratorios()` de `main.py`.
+2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__` + entrada en `REGISTRO_SEMANAS`); `main.py` la toma sola del registro.
 3. Genera y verifica: `.venv/bin/python main.py --laboratorios --verificar`. Si un `error_value` nuevo es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un comentario (ver bitácora semana 02).
 4. Revisa visualmente con `make preview` (PDF en `salida/preview/`): celda amarilla contigua, encabezados de zona de respuestas distintos de la tabla, sin sobre-decoración.
 

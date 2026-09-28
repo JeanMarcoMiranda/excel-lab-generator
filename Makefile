@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 PY_SISTEMA := python3
 
-.PHONY: gen verificar preview diff ayuda
+.PHONY: gen verificar preview diff test ayuda
 
 ## Genera laboratorios y planillas en salida/
 gen:
@@ -10,6 +10,10 @@ gen:
 ## Genera y verifica los archivos con verificar.py (niveles 1/2 + asserts)
 verificar: gen
 	$(PY) verificar.py
+
+## Corre la suite de tests (pytest)
+test:
+	$(PY) -m pytest tests/ -q
 
 ## Renderiza cada libro de salida/ a PDF en salida/preview/ (revision visual)
 preview:
