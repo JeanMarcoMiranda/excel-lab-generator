@@ -126,6 +126,7 @@ def _clasificar_errores(ruta, resultados):
 
 def _verificar_puntos_planilla(ruta, errores, avisos):
     from openpyxl import load_workbook
+
     import modulos.planillas.generador as gen
 
     codigo = ruta.parent.name

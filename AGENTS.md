@@ -5,8 +5,8 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05/06), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado. `--semana XX` (repetible, requiere `--laboratorios`) genera solo esa semana; `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`.
-- Solo hay una dependencia de runtime: `openpyxl` (requirements.txt); `requirements-dev.txt` agrega `pytest`. Tests con `make test` o `.venv/bin/python -m pytest tests/ -q`.
+- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05/06), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado. `--semana XX` (repetible, requiere `--laboratorios`) genera solo esa semana; `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`. `--salida DIR` cambia el directorio base (`DIR/laboratorios`, `DIR/planillas`); `--no-recalc` y `--preview` se pasan a `verificar.py`. `-q/--quiet` y `-v/--verbose` controlan el log (los `print` de generación usan `logging`).
+- Solo hay una dependencia de runtime: `openpyxl==3.1.5` (requirements.txt); `requirements-dev.txt` agrega `pytest` y `ruff`. Tests con `make test` o `.venv/bin/python -m pytest tests/ -q`; lint con `make lint` (`ruff check main.py verificar.py config modulos tests`, config en `pyproject.toml`). Nota: el `.venv` es Python 3.9, por eso `verificar.py` invoca los scripts de la skill con el `python3` del sistema (>= 3.10); no recrear el venv a la ligera (contiene otros paquetes del entorno de trabajo).
 
 ## Verificación de salida (verificar.py)
 
@@ -29,7 +29,7 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 
 ## Planillas
 
-- Datos: `datos/alumnos/<codigo_curso>/<seccion>.json`. Campos obligatorios (validados en `cargar_datos_curso`): `curso`, `codigo_curso`, `seccion`, `alumnos`; cada alumno usa `codigo` y `nombre_completo` (el `seccion` de cada alumno es opcional).
+- Datos: `datos/alumnos/<codigo_curso>/<seccion>.json`. Campos obligatorios (validados en `cargar_datos_curso`: textos no vacíos, `alumnos` no vacía, `codigo` único, `nombre_completo` no vacío): `curso`, `codigo_curso`, `seccion`, `alumnos`; cada alumno usa `codigo` y `nombre_completo` (el `seccion` de cada alumno es opcional).
 - Cada JSON produce `salida/planillas/<codigo_curso>/planilla_<seccion>.xlsx` (`salida/` está en `.gitignore`, no commitear).
 - Esquema por curso: un curso con estructura propia se registra en `esquema_para_curso(codigo_curso)` dentro de `generador.py` devolviendo `EsquemaPlanilla` (dataclasses `EsquemaPlanilla` → `HojaPlanilla` → `BloqueEvaluacion`). Sin registro se usa el esquema genérico. Para agregar un esquema nuevo hay que registrar el `codigo_curso` ahí.
 - La celda de puntos acumulados (`bloques_puntos` + `puntos`) es una fórmula Excel construida con literales (`_formula_puntos_tareas`): al cambiar cantidad/orden de bloques o etiquetas las fórmulas se rompen en silencio (solo se ven al abrir en Excel).

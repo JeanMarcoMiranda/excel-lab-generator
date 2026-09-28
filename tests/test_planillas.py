@@ -79,8 +79,9 @@ def test_anchos_acumulativos_entre_bloques(tmp_path):
 
 
 def test_crear_planilla_curso_formula_en_todas_las_filas(tmp_path):
-    import modulos.planillas.generador as gen_mod
     from openpyxl import load_workbook
+
+    import modulos.planillas.generador as gen_mod
 
     origen = next(iter(gen_mod.descubrir_archivos_alumnos()))
     ruta = gen_mod.crear_planilla_curso(origen, output_dir=tmp_path)
