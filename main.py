@@ -8,25 +8,16 @@ import argparse
 import subprocess
 import sys
 
-from modulos.laboratorios import (
-    crear_semana_02,
-    crear_semana_03,
-    crear_semana_04,
-    crear_semana_05,
-    crear_semana_06,
-)
+from modulos.laboratorios import REGISTRO_SEMANAS
 from modulos.planillas import crear_planillas
 
 
-def generar_laboratorios():
-    rutas = [
-        crear_semana_02(),
-        crear_semana_03(),
-        crear_semana_04(),
-        crear_semana_05(),
-        crear_semana_06(),
+def generar_laboratorios(solo=None):
+    funciones = [
+        REGISTRO_SEMANAS[clave] for clave in sorted(REGISTRO_SEMANAS)
+        if solo is None or clave in solo
     ]
-    return rutas
+    return [fn() for fn in funciones]
 
 
 def generar_planillas():
@@ -66,7 +57,23 @@ def main():
         action="store_true",
         help="Después de generar, verifica la salida con verificar.py.",
     )
+    parser.add_argument(
+        "--semana",
+        action="append",
+        default=None,
+        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios.",
+    )
+    parser.add_argument(
+        "--listar",
+        action="store_true",
+        help="Lista las semanas registradas y sale.",
+    )
     args = parser.parse_args()
+
+    if args.listar:
+        for clave in sorted(REGISTRO_SEMANAS):
+            print(clave)
+        return
 
     if not (args.laboratorios or args.planillas):
         args.laboratorios = True
@@ -74,7 +81,11 @@ def main():
 
     rutas = []
     if args.laboratorios:
-        rutas.extend(generar_laboratorios())
+        if args.semana is not None:
+            desconocidas = sorted(set(args.semana) - set(REGISTRO_SEMANAS))
+            if desconocidas:
+                parser.error(f"semana(s) desconocida(s): {', '.join(desconocidas)}")
+        rutas.extend(generar_laboratorios(solo=args.semana))
     if args.planillas:
         rutas.extend(generar_planillas())
 
