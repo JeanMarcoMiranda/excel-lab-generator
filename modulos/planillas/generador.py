@@ -227,11 +227,13 @@ def _render_hoja(
     ultima_col = get_column_letter(n_col)
     posiciones = _posiciones_bloques(hoja, n_ini)
 
-    # Anchos de columna
+    # Anchos de columna (offset acumulativo entre bloques)
     anchos = {"A": 6, "B": 12, "C": 42, "D": 10}
+    col = n_ini
     for bloque in hoja.bloques:
-        for i in range(bloque.cantidad):
-            anchos[get_column_letter(n_ini + i)] = bloque.ancho
+        for _ in range(bloque.cantidad):
+            anchos[get_column_letter(col)] = bloque.ancho
+            col += 1
     if hoja.bloques_puntos:
         anchos[ultima_col] = 12
     helpers.ajustar_anchos(ws, anchos)
