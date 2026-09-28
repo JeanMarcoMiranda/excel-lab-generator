@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 PY_SISTEMA := python3
 
-.PHONY: gen verificar preview diff test ayuda
+.PHONY: gen verificar preview diff test lint ayuda
 
 ## Genera laboratorios y planillas en salida/
 gen:
@@ -14,6 +14,10 @@ verificar: gen
 ## Corre la suite de tests (pytest)
 test:
 	$(PY) -m pytest tests/ -q
+
+## Revisa el estilo del codigo con ruff
+lint:
+	$(PY) -m ruff check main.py verificar.py config modulos tests
 
 ## Renderiza cada libro de salida/ a PDF en salida/preview/ (revision visual)
 preview:

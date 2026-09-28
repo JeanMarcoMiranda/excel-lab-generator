@@ -10,8 +10,6 @@ import math
 from openpyxl.styles import Font
 from openpyxl.utils import column_index_from_string, get_column_letter
 
-from config.estilos import Tema
-
 
 def _col_letra(col) -> str:
     """Letra de una columna aceptando indice numerico o letra."""
