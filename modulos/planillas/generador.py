@@ -172,10 +172,38 @@ def descubrir_archivos_alumnos(directorio: Path = ALUMNOS_DIR) -> List[Path]:
 def cargar_datos_curso(archivo: Path) -> dict:
     """Lee y valida un archivo JSON de curso/seccion."""
     archivo = Path(archivo)
-    datos = json.loads(archivo.read_text(encoding="utf-8"))
+    try:
+        datos = json.loads(archivo.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{archivo}: JSON inválido ({exc})") from exc
+    if not isinstance(datos, dict):
+        raise ValueError(f"{archivo}: el JSON debe ser un objeto")
     for campo in ("curso", "codigo_curso", "seccion", "alumnos"):
         if campo not in datos:
             raise ValueError(f"{archivo}: falta el campo '{campo}' en el JSON")
+    for campo in ("curso", "codigo_curso", "seccion"):
+        if not isinstance(datos[campo], str) or not datos[campo].strip():
+            raise ValueError(f"{archivo}: el campo '{campo}' debe ser texto no vacío")
+    alumnos = datos["alumnos"]
+    if not isinstance(alumnos, list) or not alumnos:
+        raise ValueError(f"{archivo}: el campo 'alumnos' debe ser una lista no vacía")
+    vistos = set()
+    for idx, alumno in enumerate(alumnos):
+        donde = f"{archivo}: alumno #{idx + 1}"
+        if not isinstance(alumno, dict):
+            raise ValueError(f"{donde}: debe ser un objeto")
+        codigo = alumno.get("codigo")
+        if isinstance(codigo, int):
+            codigo = str(codigo)
+        if not isinstance(codigo, str) or not codigo.strip():
+            raise ValueError(f"{donde}: 'codigo' debe ser texto no vacío")
+        if codigo in vistos:
+            raise ValueError(f"{donde}: codigo duplicado '{codigo}'")
+        vistos.add(codigo)
+        if not isinstance(alumno.get("nombre_completo"), str) or not alumno["nombre_completo"].strip():
+            raise ValueError(f"{donde}: 'nombre_completo' debe ser texto no vacío")
+        if "seccion" in alumno and not isinstance(alumno["seccion"], str):
+            raise ValueError(f"{donde}: 'seccion' debe ser texto")
     return datos
 
 
