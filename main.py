@@ -75,7 +75,12 @@ def construir_parser():
         "--semana",
         action="append",
         default=None,
-        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios.",
+        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios. Excluyente con --todos.",
+    )
+    parser.add_argument(
+        "--todos",
+        action="store_true",
+        help="Genera todos los laboratorios. Requiere --laboratorios. Excluyente con --semana.",
     )
     parser.add_argument(
         "--listar",
@@ -129,8 +134,22 @@ def main(argv=None):
         return 0
 
     if not (args.laboratorios or args.planillas):
-        args.laboratorios = True
-        args.planillas = True
+        parser.error(
+            "indica qué generar: --laboratorios --semana XX, "
+            "--laboratorios --todos o --planillas (usa --listar para ver semanas)."
+        )
+
+    if (args.semana is not None or args.todos) and not args.laboratorios:
+        parser.error("--semana y --todos requieren --laboratorios.")
+
+    if args.laboratorios:
+        if args.semana is not None and args.todos:
+            parser.error("--semana y --todos son excluyentes: usa uno de los dos.")
+        if args.semana is None and not args.todos:
+            parser.error(
+                "--laboratorios requiere un selector: usa --semana XX "
+                "(repetible) o --todos para generar todos."
+            )
 
     if args.salida is not None:
         lab_dir = Path(args.salida) / "laboratorios"
