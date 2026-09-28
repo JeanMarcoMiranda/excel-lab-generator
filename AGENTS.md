@@ -15,7 +15,7 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 - **Nivel 1 (estático):** `formula_check.py` inspecciona el XML: celdas con error cacheado, referencias a hojas inexistentes y celdas malformadas. Los `unknown_name_ref` son **avisos** (no bloquean): las funciones en español (`SUMA`, `SI`, `SUMAR.SI.CONJUNTO`…) son falsos positivos esperados del heurístico.
 - **Assert de planillas:** re-computa `_formula_puntos_tareas(hoja, posiciones, fila)` con el esquema vigente y lo compara contra la celda escrita en el archivo. Es la guarda contra la rotura silenciosa de la fórmula de puntos.
 - **Nivel 2 (dinámico):** recalcula **solo las planillas** con `libreoffice_recalc.py` (sus fórmulas son aritmética pura). En los laboratorios no se recalcula: Calc en inglés no evalúa funciones en español y marcaría errores falsos; la revisión ahí es visual (PDF).
-- **Errores de celda permitidos** (no bloquean): la bitácora de la semana 02 muestra `#DIV/0!` en `99_Solucionario_Docente!B58` y `#REF!` en `B60` a propósito. Si aparece otro `error_value`, se bloquea a menos que se registre en `ERRORES_ESPERADOS`.
+- **Errores de celda permitidos** (no bloquean): la bitácora de la semana 02 muestra `#DIV/0!` en `99_Solucionario_Docente!B58` y `#REF!` en `B60` a propósito; la semana 06 muestra `#N/A` en `C29` (BUSCARV sin `SI.ERROR`). Si aparece otro `error_value`, se bloquea a menos que se registre en `ERRORES_ESPERADOS` con un comentario del motivo pedagógico (receta en `README.md`).
 - Herramientas externas (no son dependencia del proyecto): skill `minimax-xlsx` en `.opencode/skills/`, `LibreOffice` (brew), y opcional `xl` (`uv tool install xl-agent-cli`).
 
 ## Estructura
