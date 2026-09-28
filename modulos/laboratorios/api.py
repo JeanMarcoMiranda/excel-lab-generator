@@ -13,12 +13,15 @@ por defecto). El ensamblaje del libro (``ensamblar_libro``) y el cierre de cada
 hoja (``finalizar_hoja``: freeze + print_area) tambien viven aqui.
 """
 
+import logging
 from pathlib import Path
 
 from openpyxl import Workbook
 
 from config.estilos import TEMA_LAB
 from modulos import helpers
+
+LOG = logging.getLogger("excel_lab")
 
 # ==============================================================================
 # Helpers fijos al tema de laboratorio
@@ -137,7 +140,7 @@ def ensamblar_libro(output_dir, nombre_archivo, creadores, crear_solucionario):
     wb.active = 0
     ruta = ruta_salida / nombre_archivo
     wb.save(ruta)
-    print(f"Archivo generado correctamente: {ruta}")
+    LOG.info("Archivo generado correctamente: %s", ruta)
     return str(ruta)
 
 
