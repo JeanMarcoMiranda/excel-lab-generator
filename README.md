@@ -4,6 +4,8 @@ Genera los libros `.xlsx` del curso **Curso de ejemplo (Institución)** y las
 **planillas de notas** por curso/sección. Todo lo generado vive en `salida/`
 (ignorado por git, no se commitea).
 
+> Guía completa de uso: [`GUIA_USO.md`](GUIA_USO.md).
+
 ## Instalación
 
 ```bash
