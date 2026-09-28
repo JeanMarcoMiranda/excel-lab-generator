@@ -6,10 +6,16 @@ interfaz para que las semanas solo importen los nombres que necesitan de
 ``modulos.laboratorios.api`` y queden con el contenido (dataset, ejercicios y
 guia).
 
-El unico elemento que sigue dependiendo de cada semana es el texto del pie de
-pagina, por lo que cada modulo conserva un pequeno ``pie`` propio (y la
-semana 02 un par de forwarders extra con ``col_fin="H"`` por defecto).
+El unico elemento que sigue dependiendo de cada semana es el numero de semana
+del pie de pagina, por lo que cada modulo conserva un ``pie`` delgado que delega
+en ``pie_semana`` (y la semana 02 unos forwarders extra con ``col_fin="H"``
+por defecto). El ensamblaje del libro (``ensamblar_libro``) y el cierre de cada
+hoja (``finalizar_hoja``: freeze + print_area) tambien viven aqui.
 """
+
+from pathlib import Path
+
+from openpyxl import Workbook
 
 from config.estilos import TEMA_LAB
 from modulos import helpers
@@ -89,6 +95,53 @@ def respuesta_texto(ws, fila):
 
 
 # ==============================================================================
+# Pie, cierre de hoja y ensamblaje del libro (comunes a todas las semanas)
+# ==============================================================================
+
+TEXTO_PIE_BASE = "Curso de ejemplo · Semana {semana} · Institución"
+
+
+def pie_semana(ws, fila, semana, col_fin="G"):
+    """Pie de pagina estandar; solo varia el numero de semana."""
+    return helpers.pie_pagina(
+        ws, fila, TEXTO_PIE_BASE.format(semana=semana), TEMA_LAB,
+        col_fin=col_fin,
+    )
+
+
+def finalizar_hoja(ws, fila, col_fin="G", freeze="A5", extra_filas=0):
+    """Cierre estandar de hoja de ejercicio: freeze + print_area.
+
+    ``fila`` es la ultima fila de contenido; ``extra_filas`` ajusta el area
+    de impresion (p. ej. +2 si el pie quedo dos filas mas abajo).
+    """
+    ws.freeze_panes = freeze
+    ws.print_area = f"A1:{col_fin}{fila + extra_filas}"
+    return fila
+
+
+def ensamblar_libro(output_dir, nombre_archivo, creadores, crear_solucionario):
+    """Arma el libro: hojas de ejercicios + solucionario rojo, guarda y devuelve la ruta.
+
+    ``creadores`` es una lista de (nombre_hoja, funcion(ws)).
+    """
+    ruta_salida = Path(output_dir)
+    ruta_salida.mkdir(parents=True, exist_ok=True)
+    wb = Workbook()
+    wb.remove(wb.active)
+    for nombre, creador in creadores:
+        creador(nueva_hoja(wb, nombre))
+    solucionario = nueva_hoja(wb, "99_Solucionario_Docente")
+    solucionario.sheet_properties.tabColor = "C00000"
+    crear_solucionario(solucionario)
+    wb.active = 0
+    ruta = ruta_salida / nombre_archivo
+    wb.save(ruta)
+    print(f"Archivo generado correctamente: {ruta}")
+    return str(ruta)
+
+
+# ==============================================================================
 # Estilos y formatos del tema para uso directo
 # ==============================================================================
 
@@ -135,6 +188,10 @@ __all__ = [
     "lista",
     "zona_preguntas",
     "respuesta_texto",
+    "pie_semana",
+    "finalizar_hoja",
+    "ensamblar_libro",
+    "TEXTO_PIE_BASE",
     "FONT_TITULO",
     "FONT_SUBTITULO",
     "FONT_SECCION",
