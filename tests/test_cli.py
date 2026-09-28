@@ -1,0 +1,42 @@
+"""Tests del CLI (main.py) y de settings sin side-effects."""
+
+from pathlib import Path
+
+import main
+from config import settings
+
+
+def test_listar_devuelve_cero(capsys):
+    assert main.main(["--listar"]) == 0
+    lineas = capsys.readouterr().out.split()
+    assert lineas == ["02", "03", "04", "05", "06"]
+
+
+def test_semana_desconocida_falla():
+    import pytest
+    with pytest.raises(SystemExit):
+        main.main(["--laboratorios", "--semana", "99"])
+
+
+def test_generar_laboratorio_en_salida_custom(tmp_path):
+    rutas = main.generar_laboratorios(solo=["03"], output_dir=tmp_path / "labs")
+    assert len(rutas) == 1
+    assert Path(rutas[0]).parent == tmp_path / "labs"
+
+
+def test_generar_planillas_en_salida_custom(tmp_path):
+    rutas = main.generar_planillas(output_dir=tmp_path / "plan")
+    assert len(rutas) == 1
+    ruta = Path(rutas[0])
+    assert ruta.exists()
+    assert ruta.parent.parent == tmp_path / "plan"
+
+
+def test_verificar_sin_rutas_devuelve_cero():
+    assert main.verificar([]) == 0
+
+
+def test_asegurar_directorios_crea_tmp(tmp_path):
+    destino = tmp_path / "a" / "b"
+    settings.asegurar_directorios(destino)
+    assert destino.is_dir()

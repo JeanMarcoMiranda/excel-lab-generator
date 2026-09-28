@@ -1,53 +1,58 @@
 """Punto de entrada del proyecto.
 
 Genera los laboratorios del curso y las planillas de notas por curso, dejando
-todos los archivos creados dentro de ``salida/``.
+todos los archivos creados dentro de ``salida/`` (o del directorio indicado
+con ``--salida``).
 """
 
 import argparse
+import logging
 import subprocess
 import sys
+from pathlib import Path
 
-from modulos.laboratorios import (
-    crear_semana_02,
-    crear_semana_03,
-    crear_semana_04,
-    crear_semana_05,
-    crear_semana_06,
+from config.settings import (
+    LABORATORIOS_OUTPUT_DIR,
+    PLANILLAS_OUTPUT_DIR,
+    asegurar_directorios,
 )
+from modulos.laboratorios import REGISTRO_SEMANAS
 from modulos.planillas import crear_planillas
 
+LOG = logging.getLogger("excel_lab")
 
-def generar_laboratorios():
-    rutas = [
-        crear_semana_02(),
-        crear_semana_03(),
-        crear_semana_04(),
-        crear_semana_05(),
-        crear_semana_06(),
+
+def generar_laboratorios(solo=None, output_dir=LABORATORIOS_OUTPUT_DIR):
+    funciones = [
+        REGISTRO_SEMANAS[clave] for clave in sorted(REGISTRO_SEMANAS)
+        if solo is None or clave in solo
     ]
-    return rutas
+    return [fn(output_dir=output_dir) for fn in funciones]
 
 
-def generar_planillas():
-    rutas = crear_planillas()
+def generar_planillas(output_dir=PLANILLAS_OUTPUT_DIR):
+    rutas = crear_planillas(output_dir=output_dir)
     for ruta in rutas:
-        print(f"Archivo generado correctamente: {ruta}")
+        LOG.info("Archivo generado correctamente: %s", ruta)
     return rutas
 
 
-def verificar(rutas):
-    """Ejecuta el verificador de salida/ sobre los archivos generados."""
+def verificar(rutas, no_recalc=False, preview=False):
+    """Ejecuta verificar.py sobre los archivos generados; devuelve el exit code."""
     if not rutas:
-        return
-    comando = [sys.executable, "verificar.py"] + rutas
-    proc = subprocess.run(comando)
+        return 0
+    comando = [sys.executable, "verificar.py", *map(str, rutas)]
+    if no_recalc:
+        comando.append("--no-recalc")
+    if preview:
+        comando.append("--preview")
+    proc = subprocess.run(comando, check=False)
     if proc.returncode != 0:
-        print("\nLa verificación falló; revisa los errores reportados arriba.")
-        sys.exit(proc.returncode)
+        LOG.error("La verificación falló; revisa los errores reportados arriba.")
+    return proc.returncode
 
 
-def main():
+def construir_parser():
     parser = argparse.ArgumentParser(
         description="Genera laboratorios de Excel y planillas de notas.",
     )
@@ -66,21 +71,89 @@ def main():
         action="store_true",
         help="Después de generar, verifica la salida con verificar.py.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--semana",
+        action="append",
+        default=None,
+        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios.",
+    )
+    parser.add_argument(
+        "--listar",
+        action="store_true",
+        help="Lista las semanas registradas y sale.",
+    )
+    parser.add_argument(
+        "--salida",
+        default=None,
+        help="Directorio base de salida (por defecto, salida/).",
+    )
+    parser.add_argument(
+        "--no-recalc",
+        action="store_true",
+        help="Con --verificar, omite el recálculo con LibreOffice.",
+    )
+    parser.add_argument(
+        "--preview",
+        action="store_true",
+        help="Con --verificar, además renderiza PDF a salida/preview/.",
+    )
+    grupo_log = parser.add_mutually_exclusive_group()
+    grupo_log.add_argument(
+        "-q", "--quiet",
+        action="store_true",
+        help="Solo muestra avisos y errores.",
+    )
+    grupo_log.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Muestra mensajes de depuración.",
+    )
+    return parser
+
+
+def main(argv=None):
+    parser = construir_parser()
+    args = parser.parse_args(argv)
+
+    if args.quiet:
+        nivel = logging.WARNING
+    elif args.verbose:
+        nivel = logging.DEBUG
+    else:
+        nivel = logging.INFO
+    logging.basicConfig(level=nivel, format="%(levelname)s: %(message)s")
+
+    if args.listar:
+        for clave in sorted(REGISTRO_SEMANAS):
+            print(clave)
+        return 0
 
     if not (args.laboratorios or args.planillas):
         args.laboratorios = True
         args.planillas = True
 
+    if args.salida is not None:
+        lab_dir = Path(args.salida) / "laboratorios"
+        plan_dir = Path(args.salida) / "planillas"
+    else:
+        lab_dir = LABORATORIOS_OUTPUT_DIR
+        plan_dir = PLANILLAS_OUTPUT_DIR
+    asegurar_directorios()
+
     rutas = []
     if args.laboratorios:
-        rutas.extend(generar_laboratorios())
+        if args.semana is not None:
+            desconocidas = sorted(set(args.semana) - set(REGISTRO_SEMANAS))
+            if desconocidas:
+                parser.error(f"semana(s) desconocida(s): {', '.join(desconocidas)}")
+        rutas.extend(generar_laboratorios(solo=args.semana, output_dir=lab_dir))
     if args.planillas:
-        rutas.extend(generar_planillas())
+        rutas.extend(generar_planillas(output_dir=plan_dir))
 
     if args.verificar:
-        verificar(rutas)
+        return verificar(rutas, no_recalc=args.no_recalc, preview=args.preview)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

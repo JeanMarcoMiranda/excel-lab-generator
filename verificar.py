@@ -126,6 +126,7 @@ def _clasificar_errores(ruta, resultados):
 
 def _verificar_puntos_planilla(ruta, errores, avisos):
     from openpyxl import load_workbook
+
     import modulos.planillas.generador as gen
 
     codigo = ruta.parent.name
@@ -148,6 +149,7 @@ def _verificar_puntos_planilla(ruta, errores, avisos):
     n_ini = len(esquema.columnas_iniciales) + 1
     wb = load_workbook(ruta, data_only=False)
     primera_fila_alumno = 5  # encabezado en fila 4
+    n_alumnos = len(datos.get("alumnos", []))
 
     for hoja in esquema.hojas:
         if hoja.nombre not in wb.sheetnames:
@@ -158,17 +160,31 @@ def _verificar_puntos_planilla(ruta, errores, avisos):
         ws = wb[hoja.nombre]
         n_col = len(hoja.columnas(esquema.columnas_iniciales))
         posiciones = gen._posiciones_bloques(hoja, n_ini)
-        esperado = gen._formula_puntos_tareas(hoja, posiciones, primera_fila_alumno)
-        real = ws.cell(row=primera_fila_alumno, column=n_col).value
-        if real != esperado:
+        filas_malas = []
+        for offset in range(n_alumnos):
+            fila = primera_fila_alumno + offset
+            esperado = gen._formula_puntos_tareas(hoja, posiciones, fila)
+            real = ws.cell(row=fila, column=n_col).value
+            if real != esperado:
+                filas_malas.append(fila)
+                if len(filas_malas) == 1:
+                    errores.append(
+                        f"Planilla {hoja.nombre}: formula de puntos difiere del esquema.\n"
+                        f"    Fila {fila} archivo : {real}\n"
+                        f"    Fila {fila} esperado: {esperado}\n"
+                        "    ¿Cambiaste bloques, etiquetas u orden? Regenera y revisa la formula."
+                    )
+        if len(filas_malas) > 1:
             errores.append(
-                f"Planilla {hoja.nombre}: formula de puntos difiere del esquema.\n"
-                f"    Archivo : {real}\n"
-                f"    Esperado: {esperado}\n"
-                "    ¿Cambiaste bloques, etiquetas u orden? Regenera y revisa la formula."
+                f"Planilla {hoja.nombre}: {len(filas_malas)} filas con formula "
+                f"incorrecta (ej. filas {filas_malas[:5]})."
             )
-        else:
-            avisos.append(f"Planilla {hoja.nombre}: formula de puntos correcta ({real})")
+        if not filas_malas:
+            ejemplo = gen._formula_puntos_tareas(hoja, posiciones, primera_fila_alumno)
+            avisos.append(
+                f"Planilla {hoja.nombre}: formula de puntos correcta "
+                f"en {n_alumnos} filas ({ejemplo})"
+            )
     wb.close()
 
 

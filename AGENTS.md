@@ -5,8 +5,8 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado.
-- Solo hay una dependencia: `openpyxl` (requirements.txt). La verificación se automatiza con `verificar.py` y `make verificar`; además `make preview` renderiza `salida/` a PDF (para la revisión visual) y `make diff A=... B=...` compara dos libros con `xl`.
+- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05/06), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado. `--semana XX` (repetible, requiere `--laboratorios`) genera solo esa semana; `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`. `--salida DIR` cambia el directorio base (`DIR/laboratorios`, `DIR/planillas`); `--no-recalc` y `--preview` se pasan a `verificar.py`. `-q/--quiet` y `-v/--verbose` controlan el log (los `print` de generación usan `logging`).
+- Solo hay una dependencia de runtime: `openpyxl==3.1.5` (requirements.txt); `requirements-dev.txt` agrega `pytest` y `ruff`. Tests con `make test` o `.venv/bin/python -m pytest tests/ -q`; lint con `make lint` (`ruff check main.py verificar.py config modulos tests`, config en `pyproject.toml`). Nota: el `.venv` es Python 3.9, por eso `verificar.py` invoca los scripts de la skill con el `python3` del sistema (>= 3.10); no recrear el venv a la ligera (contiene otros paquetes del entorno de trabajo).
 
 ## Verificación de salida (verificar.py)
 
@@ -15,28 +15,29 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 - **Nivel 1 (estático):** `formula_check.py` inspecciona el XML: celdas con error cacheado, referencias a hojas inexistentes y celdas malformadas. Los `unknown_name_ref` son **avisos** (no bloquean): las funciones en español (`SUMA`, `SI`, `SUMAR.SI.CONJUNTO`…) son falsos positivos esperados del heurístico.
 - **Assert de planillas:** re-computa `_formula_puntos_tareas(hoja, posiciones, fila)` con el esquema vigente y lo compara contra la celda escrita en el archivo. Es la guarda contra la rotura silenciosa de la fórmula de puntos.
 - **Nivel 2 (dinámico):** recalcula **solo las planillas** con `libreoffice_recalc.py` (sus fórmulas son aritmética pura). En los laboratorios no se recalcula: Calc en inglés no evalúa funciones en español y marcaría errores falsos; la revisión ahí es visual (PDF).
-- **Errores de celda permitidos** (no bloquean): la bitácora de la semana 02 muestra `#DIV/0!` en `99_Solucionario_Docente!B58` y `#REF!` en `B60` a propósito. Si aparece otro `error_value`, se bloquea a menos que se registre en `ERRORES_ESPERADOS`.
+- **Errores de celda permitidos** (no bloquean): la bitácora de la semana 02 muestra `#DIV/0!` en `99_Solucionario_Docente!B58` y `#REF!` en `B60` a propósito; la semana 06 muestra `#N/A` en `C29` (BUSCARV sin `SI.ERROR`). Si aparece otro `error_value`, se bloquea a menos que se registre en `ERRORES_ESPERADOS` con un comentario del motivo pedagógico (receta en `README.md`).
 - Herramientas externas (no son dependencia del proyecto): skill `minimax-xlsx` en `.opencode/skills/`, `LibreOffice` (brew), y opcional `xl` (`uv tool install xl-agent-cli`).
 
 ## Estructura
 
 - `config/estilos.py`: temas centrales `Tema` (`TEMA_LAB`, `TEMA_PLANILLA`) + formatos numéricos. Regla del repo: **ningún módulo define sus propios estilos**; se importan de aquí.
 - `modulos/helpers.py`: funciones compartidas de construcción de hojas; todas reciben un `Tema`.
-- `modulos/laboratorios/api.py`: interfaz común de las semanas — wrappers de los helpers de `modulos/helpers.py` fijados a `TEMA_LAB` + re-export de las constantes de estilo. Las semanas **no definen sus propios estilos ni wrappers**: importan de `modulos.laboratorios.api`. Cada semana conserva solo un `pie(...)` local porque el texto del pie es específico de la semana; la semana 02 además mantiene forwarders delgados con `col_fin="H"` por defecto (las demás usan `"G"`).
+- `modulos/laboratorios/api.py`: interfaz común de las semanas — wrappers de los helpers de `modulos/helpers.py` fijados a `TEMA_LAB` + re-export de las constantes de estilo, más `pie_semana(ws, fila, semana)` (texto `Curso de ejemplo · Semana XX · Institución`), `finalizar_hoja(ws, fila, col_fin, freeze, extra_filas)` (freeze + print_area) y `ensamblar_libro(output_dir, nombre, creadores, crear_solucionario)` (hojas + solucionario rojo + guardado). Las semanas **no definen sus propios estilos ni wrappers**: importan de `modulos.laboratorios.api`. Cada semana conserva solo un `pie(...)` delgado que delega en `pie_semana` con su número; la semana 02 además mantiene forwarders delgados con `col_fin="H"` por defecto (las demás usan `"G"`). Los `DATOS_*` quedan como constantes locales de cada semana (son específicos del escenario semanal, no hay duplicación entre semanas).
 - `modulos/laboratorios/`: un archivo por semana (`semana02.py`, `semana03.py`, `semana04.py`, `semana05.py`), cada uno con `crear_semana_XX(...)`. La semana 05 (`semana05.py`) es la referencia más reciente y actualizada de las convenciones de diseño.
+- `modulos/laboratorios/__init__.py`: `REGISTRO_SEMANAS` (dict `"02".."06"` → función) es la única fuente de verdad; `main.py` genera iterando el registro ordenado.
 - `modulos/planillas/generador.py`: genera planillas desde JSON en `datos/alumnos/`.
 
 ## Planillas
 
-- Datos: `datos/alumnos/<codigo_curso>/<seccion>.json`. Campos obligatorios (validados en `cargar_datos_curso`): `curso`, `codigo_curso`, `seccion`, `alumnos`; cada alumno usa `codigo` y `nombre_completo` (el `seccion` de cada alumno es opcional).
+- Datos: `datos/alumnos/<codigo_curso>/<seccion>.json`. Campos obligatorios (validados en `cargar_datos_curso`: textos no vacíos, `alumnos` no vacía, `codigo` único, `nombre_completo` no vacío): `curso`, `codigo_curso`, `seccion`, `alumnos`; cada alumno usa `codigo` y `nombre_completo` (el `seccion` de cada alumno es opcional).
 - Cada JSON produce `salida/planillas/<codigo_curso>/planilla_<seccion>.xlsx` (`salida/` está en `.gitignore`, no commitear).
 - Esquema por curso: un curso con estructura propia se registra en `esquema_para_curso(codigo_curso)` dentro de `generador.py` devolviendo `EsquemaPlanilla` (dataclasses `EsquemaPlanilla` → `HojaPlanilla` → `BloqueEvaluacion`). Sin registro se usa el esquema genérico. Para agregar un esquema nuevo hay que registrar el `codigo_curso` ahí.
 - La celda de puntos acumulados (`bloques_puntos` + `puntos`) es una fórmula Excel construida con literales (`_formula_puntos_tareas`): al cambiar cantidad/orden de bloques o etiquetas las fórmulas se rompen en silencio (solo se ven al abrir en Excel).
 
 ## Cómo crear un laboratorio nuevo (nueva semana)
 
-1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (es la referencia de convenciones). Usa solo helpers de `modulos.laboratorios.api`; conserva solo el `pie(...)` local. `crear_semana_0X(...)` arma `00_Guia_Laboratorio` (instrucciones), hojas de ejercicio (tabla + celdas amarillas) y `99_Solucionario_Docente`; cierra con `assert` de puntaje total == 20.
-2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__`) y en la lista de `generar_laboratorios()` de `main.py`.
+1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (es la referencia de convenciones). Usa solo helpers de `modulos.laboratorios.api` (`pie_semana` vía tu `pie(...)` local, `finalizar_hoja` por hoja, `ensamblar_libro` en `crear_semana_0X`); conserva solo el `pie(...)` local. `crear_semana_0X(...)` arma `00_Guia_Laboratorio` (instrucciones), hojas de ejercicio (tabla + celdas amarillas) y `99_Solucionario_Docente`; cierra con `assert` de puntaje total == 20.
+2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__` + entrada en `REGISTRO_SEMANAS`); `main.py` la toma sola del registro.
 3. Genera y verifica: `.venv/bin/python main.py --laboratorios --verificar`. Si un `error_value` nuevo es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un comentario (ver bitácora semana 02).
 4. Revisa visualmente con `make preview` (PDF en `salida/preview/`): celda amarilla contigua, encabezados de zona de respuestas distintos de la tabla, sin sobre-decoración.
 
