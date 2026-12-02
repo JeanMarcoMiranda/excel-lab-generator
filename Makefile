@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 PY_SISTEMA := python3
 
-.PHONY: gen lab labs verificar preview diff test lint ayuda
+.PHONY: gen lab labs actividad actividades verificar preview diff test lint ayuda
 
 ## Genera un laboratorio específico (uso diario): make lab SEMANA=06 [VERIFY=1]
 lab:
@@ -22,6 +22,18 @@ gen:
 		exit 1; \
 	fi
 	$(MAKE) lab SEMANA=$(SEMANA) VERIFY=$(VERIFY)
+
+## Genera una actividad en clase específica: make actividad SEMANA=07 [VERIFY=1]
+actividad:
+	@if [ -z "$(SEMANA)" ]; then \
+		echo "Uso: make actividad SEMANA=07 [VERIFY=1]"; \
+		exit 1; \
+	fi
+	$(PY) main.py --actividades --semana $(SEMANA) $(if $(VERIFY),--verificar)
+
+## Genera todas las actividades en clase: make actividades [VERIFY=1]
+actividades:
+	$(PY) main.py --actividades --todos $(if $(VERIFY),--verificar)
 
 ## Verifica los archivos ya generados en salida/ (no regenera)
 verificar:
