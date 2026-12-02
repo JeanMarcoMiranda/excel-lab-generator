@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from modulos.contenido import atributo
 from modulos.planillas import generador as gen
 
 
@@ -38,13 +39,11 @@ def test_formula_sin_bloques_puntos_devuelve_none():
     assert gen._formula_puntos_tareas(hoja, {}, 5) is None
 
 
-def test_esquema_curso_registrado_y_generico():
-    esquema = gen.construir_planilla({"codigo_curso": "curso_ejemplo"})
-    assert [h.nombre for h in esquema.hojas] == ["Laboratorios", "Practicas", "Tareas"]
-    tareas = next(h for h in esquema.hojas if h.nombre == "Tareas")
-    assert tareas.bloques_puntos == ["Tarea"]
+def test_esquemas_registrados_y_generico():
+    for codigo, esquema in atributo("planillas", "ESQUEMAS", {}).items():
+        assert gen.construir_planilla({"codigo_curso": codigo}) is esquema
 
-    generico = gen.construir_planilla({"codigo_curso": "desconocido"})
+    generico = gen.construir_planilla({"codigo_curso": "codigo_sin_esquema"})
     assert [h.nombre for h in generico.hojas] == ["Notas"]
 
 
@@ -78,16 +77,19 @@ def test_anchos_acumulativos_entre_bloques(tmp_path):
     assert ws.column_dimensions["G"].width == 18
 
 
-def test_crear_planilla_curso_formula_en_todas_las_filas(tmp_path):
+def test_crear_planilla_curso_formula_en_todas_las_filas(tmp_path, monkeypatch):
+    """Usa el esquema y los alumnos de ``ejemplos/`` (incluye una hoja de puntos)."""
     from openpyxl import load_workbook
 
-    import modulos.planillas.generador as gen_mod
     from config.settings import EJEMPLOS_ALUMNOS_DIR
+    from ejemplos.planillas import ESQUEMAS
 
-    origen = next(iter(gen_mod.descubrir_archivos_alumnos(EJEMPLOS_ALUMNOS_DIR)))
-    ruta = gen_mod.crear_planilla_curso(origen, output_dir=tmp_path)
-    datos = gen_mod.cargar_datos_curso(origen)
-    esquema = gen_mod.construir_planilla(datos)
+    monkeypatch.setattr(gen, "esquema_para_curso", ESQUEMAS.get)
+    origen = next(iter(gen.descubrir_archivos_alumnos(EJEMPLOS_ALUMNOS_DIR)))
+    ruta = gen.crear_planilla_curso(origen, output_dir=tmp_path)
+    datos = gen.cargar_datos_curso(origen)
+    esquema = gen.construir_planilla(datos)
+    revisadas = 0
     wb = load_workbook(ruta, data_only=False)
     try:
         for hoja in esquema.hojas:
@@ -95,10 +97,12 @@ def test_crear_planilla_curso_formula_en_todas_las_filas(tmp_path):
                 continue
             ws = wb[hoja.nombre]
             n_col = len(hoja.columnas(esquema.columnas_iniciales))
-            posiciones = gen_mod._posiciones_bloques(hoja, len(esquema.columnas_iniciales) + 1)
+            posiciones = gen._posiciones_bloques(hoja, len(esquema.columnas_iniciales) + 1)
             for offset in range(len(datos["alumnos"])):
                 fila = 5 + offset
-                esperado = gen_mod._formula_puntos_tareas(hoja, posiciones, fila)
+                esperado = gen._formula_puntos_tareas(hoja, posiciones, fila)
                 assert ws.cell(row=fila, column=n_col).value == esperado
+                revisadas += 1
     finally:
         wb.close()
+    assert revisadas, "el esquema de ejemplo debe tener una hoja con bloques de puntos"

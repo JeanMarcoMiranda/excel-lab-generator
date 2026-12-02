@@ -1,10 +1,10 @@
 """Guarda de convenciones de AGENTS.md: estilos solo desde config/api."""
 
 import ast
-from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
-SEMANAS = sorted((RAIZ / "modulos" / "laboratorios").glob("semana*.py"))
+from config.settings import CONTENIDO_DIR
+
+SEMANAS = sorted((CONTENIDO_DIR / "laboratorios").glob("semana[0-9][0-9].py"))
 
 # Definir estilos directamente en una semana esta prohibido; deben importarse.
 NODOS_PROHIBIDOS = {"PatternFill", "Font", "Border", "Side", "Alignment"}
@@ -39,7 +39,7 @@ def test_semanas_importan_desde_api():
         assert "modulos.laboratorios.api" in texto, f"{archivo.name} no usa api.py"
 
 
-ACTIVIDADES = sorted((RAIZ / "modulos" / "actividades").glob("actividad[0-9][0-9].py"))
+ACTIVIDADES = sorted((CONTENIDO_DIR / "actividades").glob("actividad[0-9][0-9].py"))
 
 
 def test_actividades_usan_su_api_y_no_ensamblan_a_mano():

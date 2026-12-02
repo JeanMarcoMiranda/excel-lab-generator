@@ -17,14 +17,15 @@ from openpyxl.utils import get_column_letter
 from config.estilos import TEMA_PLANILLA
 from config.settings import ALUMNOS_DIR, PLANILLAS_OUTPUT_DIR
 from modulos import helpers
+from modulos.contenido import atributo
 
 FORMATO_NOTA = "0.00"
 
 # ==============================================================================
 # Esquemas de planilla
 # ==============================================================================
-# Cada curso puede definir un esquema propio. En caso de no tener uno, se usa el
-# esquema generico (COLUMNAS_NOTA).
+# Cada curso puede registrar un esquema propio en <contenido>/planillas.py
+# (ESQUEMAS). En caso de no tener uno, se usa el esquema generico (COLUMNAS_NOTA).
 
 COLUMNAS_NOTA = [
     "Teoria",
@@ -102,40 +103,12 @@ class EsquemaPlanilla:
 
 
 def esquema_para_curso(codigo_curso: str) -> Optional[EsquemaPlanilla]:
-    """Devuelve el esquema de planilla de un curso, o ``None`` si usa el generico."""
-    if codigo_curso == "curso_ejemplo":
-        return EsquemaPlanilla(
-            hojas=[
-                HojaPlanilla(
-                    nombre="Laboratorios",
-                    titulo="Registro de Laboratorios",
-                    subtitulo="Laboratorios 1 a 16 · escala 0 a 20",
-                    bloques=[BloqueEvaluacion(etiqueta="Lab", cantidad=16)],
-                ),
-                HojaPlanilla(
-                    nombre="Practicas",
-                    titulo="Registro de Practicas Calificadas",
-                    subtitulo="Practicas calificadas 1 a 4 · escala 0 a 20",
-                    bloques=[BloqueEvaluacion(etiqueta="Práctica", cantidad=4)],
-                ),
-                HojaPlanilla(
-                    nombre="Tareas",
-                    titulo="Registro de Tareas en Clase Teorica",
-                    subtitulo="Tareas 1 a 16 · nota 0 a 20 · suma puntos acumulados",
-                    bloques=[
-                        BloqueEvaluacion(
-                            etiqueta="Tarea",
-                            cantidad=16,
-                            nota_max=20.0,
-                            puntos=0.5,
-                        ),
-                    ],
-                    bloques_puntos=["Tarea"],
-                    etiqueta_total_puntos="Puntos tareas",
-                ),
-            ],
-        )
-    return None
+    """Esquema propio del curso o ``None`` si usa el generico.
+
+    Los esquemas se registran en el paquete de contenido activo, en
+    ``<contenido>/planillas.py``: ``ESQUEMAS = {codigo_curso: EsquemaPlanilla}``.
+    """
+    return atributo("planillas", "ESQUEMAS", {}).get(codigo_curso)
 
 
 def construir_planilla(datos: dict) -> EsquemaPlanilla:

@@ -19,7 +19,7 @@ verificador señala errores bloqueantes.
    .venv/bin/python verificar.py
    ```
 
-   Si no hay ningún `.xlsx` en `salida/`, genera primero: `.venv/bin/python main.py`.
+   Si no hay ningún `.xlsx` en `salida/`, genera primero (p. ej. `make lab SEMANA=01`).
 
 2. Interpreta la salida:
 
@@ -27,8 +27,8 @@ verificador señala errores bloqueantes.
      - `broken_sheet_ref`, `malformed_error_cell`: error bloqueante. Referencias a
        hojas inexistentes → corregir en el generador.
      - `error_value`: error bloqueante salvo las celdas registradas en
-       `ERRORES_ESPERADOS` de `verificar.py` (bitácora de la semana 02: `#DIV/0!`
-       en `99_Solucionario_Docente!B58` y `#REF!` en `B60`).
+       `ERRORES_ESPERADOS` del contenido activo (`<contenido>/verificacion.py`),
+       que documenta los errores mostrados a propósito con fines pedagógicos.
      - `unknown_name_ref`: **aviso**, nunca bloquea. Las funciones en español
        (`SUMA`, `SI`, `SUMAR.SI.CONJUNTO`, `CONTAR.SI`…) son falsos positivos del
        heurístico, que espera nombres en inglés.
@@ -49,7 +49,7 @@ verificador señala errores bloqueantes.
 4. Comando de un solo paso de CI/local:
 
    ```bash
-   make verificar      # .venv/bin/python main.py && .venv/bin/python verificar.py
+   make verificar      # verifica lo ya generado en salida/ (no regenera)
    make preview        # render PDF de todo salida/
    make diff A=a.xlsx B=b.xlsx   # comparar dos libros con `xl` (opcional)
    ```
@@ -60,5 +60,5 @@ verificador señala errores bloqueantes.
   scripts de `minimax-xlsx` corren internamente con `python3` (≥ 3.10).
 - `salida/` está en `.gitignore`: no committear archivos generados ni `preview/`.
 - Si un `error_value` nuevo es legítimo (p. ej. otro ejemplo pedagógico), regístralo
-  en `ERRORES_ESPERADOS` de `verificar.py` con un comentario que explique el porqué;
+  en `ERRORES_ESPERADOS` de `<contenido>/verificacion.py` con un comentario que explique el porqué;
   no lo cueles en silencio.

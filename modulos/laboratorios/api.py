@@ -14,12 +14,14 @@ hoja (``finalizar_hoja``: freeze + print_area) tambien viven aqui.
 """
 
 import logging
+import re
 from pathlib import Path
 
 from openpyxl import Workbook
 
 from config.estilos import TEMA_LAB
 from modulos import helpers
+from modulos.contenido import texto_pie
 
 LOG = logging.getLogger("excel_lab")
 
@@ -105,16 +107,82 @@ def zona_codigo(ws, fila, lineas=None, filas_libres=0, editable=True,
 
 
 # ==============================================================================
+# Puntajes: una sola fuente de verdad por semana
+# ==============================================================================
+#
+# Cada semana declara ``PUNTAJES = {"01": 4, ..., "Reto": 5}`` una sola vez. El
+# encabezado de cada hoja (``nota_puntaje``), los titulos de la guia y del
+# solucionario (``con_puntaje``) se derivan de ese dict, y ``validar_puntajes``
+# comprueba el total y que cada bloque del solucionario sume su ejercicio.
+
+PUNTAJE_TOTAL = 20
+
+_CLAVE_EJERCICIO = re.compile(r"^\s*(?:Ejercicio\s+(\d{2})|(Reto))")
+
+
+def clave_ejercicio(titulo):
+    """``"Ejercicio 03 - ..."`` -> ``"03"``; ``"Reto ..."`` -> ``"Reto"``."""
+    coincidencia = _CLAVE_EJERCICIO.match(titulo)
+    if not coincidencia:
+        raise ValueError(f"titulo sin clave de ejercicio: {titulo!r}")
+    return coincidencia.group(1) or coincidencia.group(2)
+
+
+def nota_puntaje(puntaje):
+    """Nota del encabezado de una hoja de ejercicio: ``Puntaje: N pts``."""
+    return f"Puntaje: {puntaje} pts"
+
+
+def con_puntaje(titulo, puntaje):
+    """Titulo de ejercicio con su puntaje: ``titulo (N pts)``."""
+    return f"{titulo} ({puntaje} pts)"
+
+
+def repartir_puntaje(puntaje, partes):
+    """Reparte ``puntaje`` en ``partes`` criterios con 2 decimales.
+
+    La ultima parte absorbe el redondeo para que la suma sea exacta
+    (4 en 3 partes -> 1.33, 1.33, 1.34).
+    """
+    base = round(puntaje / partes, 2)
+    return [base] * (partes - 1) + [round(puntaje - base * (partes - 1), 2)]
+
+
+def sumas_por_bloque(bloques):
+    """``{clave: suma}`` de bloques ``(titulo, filas)`` con el puntaje al final de cada fila."""
+    sumas = {}
+    for titulo, filas in bloques:
+        clave = clave_ejercicio(titulo)
+        sumas[clave] = sumas.get(clave, 0) + sum(fila[-1] for fila in filas)
+    return sumas
+
+
+def validar_puntajes(puntajes, sumas=None):
+    """Valida el total (20) y, si se dan, las sumas por ejercicio del solucionario."""
+    total = sum(puntajes.values())
+    if abs(total - PUNTAJE_TOTAL) > 1e-6:
+        raise ValueError(f"el puntaje total debe ser {PUNTAJE_TOTAL}, se obtuvo {total}")
+    if sumas is None:
+        return puntajes
+    if set(sumas) != set(puntajes):
+        raise ValueError(f"ejercicios del solucionario {sorted(sumas)} != {sorted(puntajes)}")
+    for clave, suma in sumas.items():
+        if abs(suma - puntajes[clave]) > 1e-6:
+            raise ValueError(
+                f"el solucionario asigna {suma} pts al ejercicio {clave}, "
+                f"pero vale {puntajes[clave]}"
+            )
+    return puntajes
+
+
+# ==============================================================================
 # Pie, cierre de hoja y ensamblaje del libro (comunes a todas las semanas)
 # ==============================================================================
 
-TEXTO_PIE_BASE = "Curso de ejemplo · Semana {semana} · Institución"
-
-
 def pie_semana(ws, fila, semana, col_fin="G"):
-    """Pie de pagina estandar; solo varia el numero de semana."""
+    """Pie de pagina estandar: ``<curso> · Semana XX · <institucion>`` (curso.json)."""
     return helpers.pie_pagina(
-        ws, fila, TEXTO_PIE_BASE.format(semana=semana), TEMA_LAB,
+        ws, fila, texto_pie(semana), TEMA_LAB,
         col_fin=col_fin,
     )
 
@@ -202,7 +270,13 @@ __all__ = [
     "pie_semana",
     "finalizar_hoja",
     "ensamblar_libro",
-    "TEXTO_PIE_BASE",
+    "PUNTAJE_TOTAL",
+    "clave_ejercicio",
+    "nota_puntaje",
+    "con_puntaje",
+    "repartir_puntaje",
+    "sumas_por_bloque",
+    "validar_puntajes",
     "FONT_TITULO",
     "FONT_SUBTITULO",
     "FONT_SECCION",
