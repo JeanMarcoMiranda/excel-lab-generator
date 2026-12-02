@@ -367,10 +367,11 @@ def crear_planilla_curso(
     return str(ruta)
 
 
-def crear_planillas(output_dir: Path = PLANILLAS_OUTPUT_DIR) -> List[str]:
-    """Genera todas las planillas de los cursos encontrados en datos/alumnos."""
+def crear_planillas(output_dir: Path = PLANILLAS_OUTPUT_DIR,
+                    datos_dir: Path = ALUMNOS_DIR) -> List[str]:
+    """Genera una planilla por cada JSON de alumnos encontrado en ``datos_dir``."""
     creados = []
-    for archivo in descubrir_archivos_alumnos():
+    for archivo in descubrir_archivos_alumnos(datos_dir):
         creados.append(crear_planilla_curso(archivo, output_dir=output_dir))
     return creados
 

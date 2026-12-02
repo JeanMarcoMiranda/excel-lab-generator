@@ -1,11 +1,11 @@
 # AGENTS.md
 
-Generador de libros Excel con openpyxl: laboratorios de curso y planillas de notas.
+Generador de libros Excel con openpyxl: laboratorios de curso, actividades en clase y planillas de notas.
 
 ## Comandos
 
 - Ejecutar desde la raíz del repo (los imports son top-level: `config.*`, `modulos.*`, no hay paquete instalado): `.venv/bin/python main.py`
-- Flags: `--laboratorios` (hojas de práctica semana 02/03/04/05/06), `--planillas` (planillas de notas); sin flags genera ambos. `--verificar` corre `verificar.py` sobre lo generado. `--semana XX` (repetible, requiere `--laboratorios`) genera solo esa semana; `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`. `--salida DIR` cambia el directorio base (`DIR/laboratorios`, `DIR/planillas`); `--no-recalc` y `--preview` se pasan a `verificar.py`. `-q/--quiet` y `-v/--verbose` controlan el log (los `print` de generación usan `logging`).
+- Flags: `--laboratorios` (hojas de práctica de las semanas 02 a 15) **requiere selector**: `--semana XX` (repetible, uso diario, ej. `make lab SEMANA=06` / `main.py --laboratorios --semana 06 --verificar`) o `--todos` (`make labs` / `main.py --laboratorios --todos`) para regenerar todos; `--laboratorios` solo, `--semana`/`--todos` sin `--laboratorios` ni `--actividades`, o sin flags, falla con ayuda (evita regenerar todo por accidente). `--actividades` (actividades en clase: dataset + celdas amarillas, sin guía ni solucionario) también **requiere selector** (`make actividad SEMANA=07` / `main.py --actividades --semana 07 --verificar`, o `--todos` / `make actividades`). `--planillas` (planillas de notas) sigue funcionando sola; `--verificar` corre `verificar.py` sobre lo generado. `--listar` muestra las semanas registradas en `REGISTRO_SEMANAS`. `--salida DIR` cambia el directorio base (`DIR/laboratorios`, `DIR/actividades`, `DIR/planillas`); `--no-recalc` y `--preview` se pasan a `verificar.py`. `-q/--quiet` y `-v/--verbose` controlan el log (los `print` de generación usan `logging`). Atajos make: `lab SEMANA=XX [VERIFY=1]`, `labs [VERIFY=1]`, `actividad SEMANA=XX [VERIFY=1]`, `actividades [VERIFY=1]`, `verificar` (solo verifica lo ya generado, no regenera).
 - Solo hay una dependencia de runtime: `openpyxl==3.1.5` (requirements.txt); `requirements-dev.txt` agrega `pytest` y `ruff`. Tests con `make test` o `.venv/bin/python -m pytest tests/ -q`; lint con `make lint` (`ruff check main.py verificar.py config modulos tests`, config en `pyproject.toml`). Nota: el `.venv` es Python 3.9, por eso `verificar.py` invoca los scripts de la skill con el `python3` del sistema (>= 3.10); no recrear el venv a la ligera (contiene otros paquetes del entorno de trabajo).
 
 ## Verificación de salida (verificar.py)
@@ -21,15 +21,17 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Estructura
 
 - `config/estilos.py`: temas centrales `Tema` (`TEMA_LAB`, `TEMA_PLANILLA`) + formatos numéricos. Regla del repo: **ningún módulo define sus propios estilos**; se importan de aquí.
-- `modulos/helpers.py`: funciones compartidas de construcción de hojas; todas reciben un `Tema`.
+- `modulos/helpers.py`: funciones compartidas de construcción de hojas; todas reciben un `Tema`. Incluye `zona_codigo` (transcripción de procedimientos VBA: una instrucción por fila, numerada en A y amarilla en B:E, o en zebra cuando es bloque de referencia).
 - `modulos/laboratorios/api.py`: interfaz común de las semanas — wrappers de los helpers de `modulos/helpers.py` fijados a `TEMA_LAB` + re-export de las constantes de estilo, más `pie_semana(ws, fila, semana)` (texto `Curso de ejemplo · Semana XX · Institución`), `finalizar_hoja(ws, fila, col_fin, freeze, extra_filas)` (freeze + print_area) y `ensamblar_libro(output_dir, nombre, creadores, crear_solucionario)` (hojas + solucionario rojo + guardado). Las semanas **no definen sus propios estilos ni wrappers**: importan de `modulos.laboratorios.api`. Cada semana conserva solo un `pie(...)` delgado que delega en `pie_semana` con su número; la semana 02 además mantiene forwarders delgados con `col_fin="H"` por defecto (las demás usan `"G"`). Los `DATOS_*` quedan como constantes locales de cada semana (son específicos del escenario semanal, no hay duplicación entre semanas).
-- `modulos/laboratorios/`: un archivo por semana (`semana02.py`, `semana03.py`, `semana04.py`, `semana05.py`), cada uno con `crear_semana_XX(...)`. La semana 05 (`semana05.py`) es la referencia más reciente y actualizada de las convenciones de diseño.
-- `modulos/laboratorios/__init__.py`: `REGISTRO_SEMANAS` (dict `"02".."06"` → función) es la única fuente de verdad; `main.py` genera iterando el registro ordenado.
+- `modulos/laboratorios/`: un archivo por semana (`semana02.py` … `semana15.py`), cada uno con `crear_semana_XX(...)`. La semana 12 (`semana12.py`, UserForm y registro de datos) es la referencia más reciente; la semana 05 sigue siendo el ejemplo canónico de diseño de hojas.
+- `modulos/registro.py`: `descubrir(...)` arma los registros recorriendo el paquete: cada `semanaXX.py` debe definir `crear_semana_XX` y cada `actividadXX.py` `crear_actividad_XX` (si falta la función, falla al importar). `REGISTRO_SEMANAS` (`modulos/laboratorios/__init__.py`) y `REGISTRO_ACTIVIDADES` (`modulos/actividades/__init__.py`) son dicts ordenados `"XX"` → función; los archivos son la única fuente de verdad y `main.py` genera iterando el registro. No se registran a mano.
+- `modulos/actividades/`: un archivo por actividad (`actividad07.py` … `actividad15.py`), una versión más corta del tema del laboratorio para resolver en clase. `modulos/actividades/api.py` es su interfaz: re-exporta los helpers de `modulos.laboratorios.api` y agrega `pie_actividad(ws, fila, semana, col_fin)` y `ensamblar_actividad(output_dir, nombre, creadores)` (sin guía ni solucionario). Las actividades importan **solo** de `modulos.actividades.api` y no arman el `Workbook` a mano (lo comprueba `tests/test_convenciones.py`). Cada actividad se acompaña de un `actividadXX.md` en la raíz (enunciado para LMS, con la clave del docente al final; no se genera desde el código).
 - `modulos/planillas/generador.py`: genera planillas desde JSON en `datos/alumnos/`.
 
 ## Planillas
 
 - Datos: `datos/alumnos/<codigo_curso>/<seccion>.json`. Campos obligatorios (validados en `cargar_datos_curso`: textos no vacíos, `alumnos` no vacía, `codigo` único, `nombre_completo` no vacío): `curso`, `codigo_curso`, `seccion`, `alumnos`; cada alumno usa `codigo` y `nombre_completo` (el `seccion` de cada alumno es opcional).
+- Los JSON de `datos/alumnos/` tienen datos personales reales: están en `.gitignore` y **nunca se versionan**. El formato de referencia (alumnos ficticios, usado también por los tests) está en `datos/ejemplos/alumnos/curso_ejemplo/seccion_ejemplo.json`. `crear_planillas(output_dir, datos_dir)` y `main.generar_planillas` aceptan `datos_dir` (por defecto `ALUMNOS_DIR`; los tests usan `EJEMPLOS_ALUMNOS_DIR`). Nunca commitear datos reales de alumnos.
 - Cada JSON produce `salida/planillas/<codigo_curso>/planilla_<seccion>.xlsx` (`salida/` está en `.gitignore`, no commitear).
 - Esquema por curso: un curso con estructura propia se registra en `esquema_para_curso(codigo_curso)` dentro de `generador.py` devolviendo `EsquemaPlanilla` (dataclasses `EsquemaPlanilla` → `HojaPlanilla` → `BloqueEvaluacion`). Sin registro se usa el esquema genérico. Para agregar un esquema nuevo hay que registrar el `codigo_curso` ahí.
 - La celda de puntos acumulados (`bloques_puntos` + `puntos`) es una fórmula Excel construida con literales (`_formula_puntos_tareas`): al cambiar cantidad/orden de bloques o etiquetas las fórmulas se rompen en silencio (solo se ven al abrir en Excel).
@@ -37,9 +39,17 @@ Generador de libros Excel con openpyxl: laboratorios de curso y planillas de not
 ## Cómo crear un laboratorio nuevo (nueva semana)
 
 1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (es la referencia de convenciones). Usa solo helpers de `modulos.laboratorios.api` (`pie_semana` vía tu `pie(...)` local, `finalizar_hoja` por hoja, `ensamblar_libro` en `crear_semana_0X`); conserva solo el `pie(...)` local. `crear_semana_0X(...)` arma `00_Guia_Laboratorio` (instrucciones), hojas de ejercicio (tabla + celdas amarillas) y `99_Solucionario_Docente`; cierra con `assert` de puntaje total == 20.
-2. Regístrala en `modulos/laboratorios/__init__.py` (`import` + `__all__` + entrada en `REGISTRO_SEMANAS`); `main.py` la toma sola del registro.
-3. Genera y verifica: `.venv/bin/python main.py --laboratorios --verificar`. Si un `error_value` nuevo es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un comentario (ver bitácora semana 02).
+2. No hay que registrarla: basta con que `semana0X.py` defina `crear_semana_0X(output_dir=...)`; `REGISTRO_SEMANAS` la descubre y `main.py` la toma sola.
+3. Genera y verifica: `.venv/bin/python main.py --laboratorios --semana 0X --verificar` (o `make lab SEMANA=0X VERIFY=1`). Si un `error_value` nuevo es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un comentario (ver bitácora semana 02).
 4. Revisa visualmente con `make preview` (PDF en `salida/preview/`): celda amarilla contigua, encabezados de zona de respuestas distintos de la tabla, sin sobre-decoración.
+
+## Cómo crear una actividad en clase nueva
+
+1. Duplica `modulos/actividades/actividad07.py` como `actividad0X.py` (para temas de código, `actividad12.py` es la referencia más reciente: tres casos con `zona_codigo` y tablas de validación; `actividad11.py` sirve para macros y `Sub`). Importa solo de `modulos.actividades.api` (helpers + `pie_actividad` vía tu `pie(...)` local); arma solo hojas de trabajo (dataset + celdas amarillas con `entrada`/`zona_preguntas`/`zona_codigo`), sin `00_Guia_Laboratorio` ni solucionario (las indicaciones viven en LMS). Expón las constantes de totales esperados (`TOTAL_GENERAL`, etc.) como clave del docente, valida el dataset con `assert` al generar y cierra con `ensamblar_actividad` (de la api) en `crear_actividad_0X(...)`.
+2. No hay que registrarla: basta con que `actividad0X.py` defina `crear_actividad_0X(output_dir=...)`; `REGISTRO_ACTIVIDADES` la descubre y `main.py` la toma sola.
+3. Escribe el `actividadXX.md` de la raíz con el enunciado para LMS (objetivo, reglas, dataset, paso a paso por caso, rúbrica de 20 pts y clave del docente al final).
+4. Genera y verifica: `.venv/bin/python main.py --actividades --semana 0X --verificar` (o `make actividad SEMANA=0X VERIFY=1`). `verificar.py` no exige guía ni solucionario en `salida/actividades/`.
+5. Agrega el caso en `tests/test_actividades.py` (dataset cuadra con la clave, amarillas mínimas, freeze + print_area). La generación básica de cada actividad y semana ya la cubren los tests parametrizados sobre el registro.
 
 ## Cómo crear una planilla nueva (curso o esquema)
 

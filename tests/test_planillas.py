@@ -82,8 +82,9 @@ def test_crear_planilla_curso_formula_en_todas_las_filas(tmp_path):
     from openpyxl import load_workbook
 
     import modulos.planillas.generador as gen_mod
+    from config.settings import EJEMPLOS_ALUMNOS_DIR
 
-    origen = next(iter(gen_mod.descubrir_archivos_alumnos()))
+    origen = next(iter(gen_mod.descubrir_archivos_alumnos(EJEMPLOS_ALUMNOS_DIR)))
     ruta = gen_mod.crear_planilla_curso(origen, output_dir=tmp_path)
     datos = gen_mod.cargar_datos_curso(origen)
     esquema = gen_mod.construir_planilla(datos)

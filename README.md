@@ -4,6 +4,8 @@ Genera los libros `.xlsx` del curso **Curso de ejemplo (Institución)** y las
 **planillas de notas** por curso/sección. Todo lo generado vive en `salida/`
 (ignorado por git, no se commitea).
 
+> Guía completa de uso: [`GUIA_USO.md`](GUIA_USO.md).
+
 ## Instalación
 
 ```bash
@@ -19,15 +21,21 @@ python3 -m venv .venv
 ## Uso
 
 ```bash
-.venv/bin/python main.py --laboratorios --verificar   # todo + verificación
-.venv/bin/python main.py --laboratorios --semana 06   # solo una semana
-.venv/bin/python main.py --planillas                  # solo planillas
-.venv/bin/python main.py --listar                     # semanas registradas
+.venv/bin/python main.py --laboratorios --semana 06 --verificar  # un lab (uso diario)
+.venv/bin/python main.py --laboratorios --todos --verificar      # todos los labs (solo explícito)
+.venv/bin/python main.py --planillas                             # solo planillas
+.venv/bin/python main.py --listar                                # semanas registradas
 .venv/bin/python main.py --salida /tmp/demo --planillas
 ```
 
-Atajos `make`: `gen`, `verificar`, `test`, `lint`, `preview` (PDF en
+> `--laboratorios` requiere selector: `--semana XX` (repetible) o `--todos`.
+> Sin flags el CLI falla con ayuda en vez de regenerar todo por accidente.
+
+Atajos `make`: `lab SEMANA=06` (un lab), `labs` (todos), `verificar`
+(solo verifica lo ya generado), `test`, `lint`, `preview` (PDF en
 `salida/preview/` para revisión visual), `diff A=... B=...` (requiere `xl`).
+Agrega `VERIFY=1` a `lab`/`labs` para verificar al generar
+(ej. `make lab SEMANA=06 VERIFY=1`).
 
 ## Estructura
 
@@ -37,10 +45,13 @@ verificar.py             # Nivel 1 estático + assert de puntos + Nivel 2 LibreO
 config/estilos.py        # TEMA_LAB / TEMA_PLANILLA (únicos estilos permitidos)
 config/settings.py       # rutas + asegurar_directorios()
 modulos/helpers.py       # constructores de hoja (reciben un Tema)
-modulos/laboratorios/    # una semana por archivo + api.py + REGISTRO_SEMANAS
+modulos/registro.py      # autodescubrimiento semanaXX.py / actividadXX.py
+modulos/laboratorios/    # una semana por archivo + api.py (REGISTRO_SEMANAS automático)
+modulos/actividades/     # una actividad por archivo + api.py (REGISTRO_ACTIVIDADES automático)
 modulos/planillas/       # generador desde datos/alumnos/<curso>/<seccion>.json
-datos/alumnos/           # JSON de alumnos por curso/sección
-tests/                   # pytest (27 tests)
+datos/alumnos/           # JSON reales de alumnos (no versionados)
+datos/ejemplos/alumnos/  # JSON ficticio de referencia (tests)
+tests/                   # pytest
 ```
 
 ## Agregar una semana
@@ -48,7 +59,7 @@ tests/                   # pytest (27 tests)
 1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (referencia
    de convenciones). Usa solo `modulos.laboratorios.api` (`pie_semana` vía tu
    `pie(...)` local, `finalizar_hoja` por hoja, `ensamblar_libro` al final).
-2. Regístrala en `REGISTRO_SEMANAS` (`modulos/laboratorios/__init__.py`).
+2. No hay que registrarla: `REGISTRO_SEMANAS` se arma solo a partir de los archivos `semanaXX.py` (`modulos/registro.py`); basta con que el módulo defina `crear_semana_0X(output_dir=...)`.
 3. Genera y verifica: `.venv/bin/python main.py --laboratorios --semana 0X --verificar`.
 4. Revisa el PDF con `make preview`.
 
@@ -56,7 +67,9 @@ tests/                   # pytest (27 tests)
 
 1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` (`curso`,
    `codigo_curso`, `seccion`, `alumnos` con `codigo` único y
-   `nombre_completo` no vacío).
+   `nombre_completo` no vacío). Copia el formato de
+   `datos/ejemplos/alumnos/`; los JSON reales quedan fuera de git
+   (`.gitignore`) porque contienen datos personales.
 2. Si el curso tiene estructura propia, regístrala en `esquema_para_curso()`
    (`modulos/planillas/generador.py`).
 3. Genera y verifica: `.venv/bin/python main.py --planillas --verificar`.

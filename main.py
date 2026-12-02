@@ -12,10 +12,13 @@ import sys
 from pathlib import Path
 
 from config.settings import (
+    ACTIVIDADES_OUTPUT_DIR,
+    ALUMNOS_DIR,
     LABORATORIOS_OUTPUT_DIR,
     PLANILLAS_OUTPUT_DIR,
     asegurar_directorios,
 )
+from modulos.actividades import REGISTRO_ACTIVIDADES
 from modulos.laboratorios import REGISTRO_SEMANAS
 from modulos.planillas import crear_planillas
 
@@ -30,8 +33,16 @@ def generar_laboratorios(solo=None, output_dir=LABORATORIOS_OUTPUT_DIR):
     return [fn(output_dir=output_dir) for fn in funciones]
 
 
-def generar_planillas(output_dir=PLANILLAS_OUTPUT_DIR):
-    rutas = crear_planillas(output_dir=output_dir)
+def generar_actividades(solo=None, output_dir=ACTIVIDADES_OUTPUT_DIR):
+    funciones = [
+        REGISTRO_ACTIVIDADES[clave] for clave in sorted(REGISTRO_ACTIVIDADES)
+        if solo is None or clave in solo
+    ]
+    return [fn(output_dir=output_dir) for fn in funciones]
+
+
+def generar_planillas(output_dir=PLANILLAS_OUTPUT_DIR, datos_dir=ALUMNOS_DIR):
+    rutas = crear_planillas(output_dir=output_dir, datos_dir=datos_dir)
     for ruta in rutas:
         LOG.info("Archivo generado correctamente: %s", ruta)
     return rutas
@@ -54,12 +65,17 @@ def verificar(rutas, no_recalc=False, preview=False):
 
 def construir_parser():
     parser = argparse.ArgumentParser(
-        description="Genera laboratorios de Excel y planillas de notas.",
+        description="Genera laboratorios, actividades en clase y planillas de notas.",
     )
     parser.add_argument(
         "--laboratorios",
         action="store_true",
         help="Genera solo los laboratorios del curso.",
+    )
+    parser.add_argument(
+        "--actividades",
+        action="store_true",
+        help="Genera solo las actividades en clase (dataset + celdas de trabajo, sin guía).",
     )
     parser.add_argument(
         "--planillas",
@@ -75,7 +91,12 @@ def construir_parser():
         "--semana",
         action="append",
         default=None,
-        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios.",
+        help="Genera solo esa semana (ej. --semana 05). Repetible. Requiere --laboratorios o --actividades. Excluyente con --todos.",
+    )
+    parser.add_argument(
+        "--todos",
+        action="store_true",
+        help="Genera todos los laboratorios/actividades. Requiere --laboratorios o --actividades. Excluyente con --semana.",
     )
     parser.add_argument(
         "--listar",
@@ -128,15 +149,41 @@ def main(argv=None):
             print(clave)
         return 0
 
-    if not (args.laboratorios or args.planillas):
-        args.laboratorios = True
-        args.planillas = True
+    if not (args.laboratorios or args.actividades or args.planillas):
+        parser.error(
+            "indica qué generar: --laboratorios --semana XX, "
+            "--laboratorios --todos, --actividades --semana XX, "
+            "--actividades --todos o --planillas (usa --listar para ver semanas)."
+        )
+
+    if (args.semana is not None or args.todos) and not (args.laboratorios or args.actividades):
+        parser.error("--semana y --todos requieren --laboratorios o --actividades.")
+
+    if args.laboratorios:
+        if args.semana is not None and args.todos:
+            parser.error("--semana y --todos son excluyentes: usa uno de los dos.")
+        if args.semana is None and not args.todos:
+            parser.error(
+                "--laboratorios requiere un selector: usa --semana XX "
+                "(repetible) o --todos para generar todos."
+            )
+
+    if args.actividades:
+        if args.semana is not None and args.todos:
+            parser.error("--semana y --todos son excluyentes: usa uno de los dos.")
+        if args.semana is None and not args.todos:
+            parser.error(
+                "--actividades requiere un selector: usa --semana XX "
+                "(repetible) o --todos para generar todas."
+            )
 
     if args.salida is not None:
         lab_dir = Path(args.salida) / "laboratorios"
+        act_dir = Path(args.salida) / "actividades"
         plan_dir = Path(args.salida) / "planillas"
     else:
         lab_dir = LABORATORIOS_OUTPUT_DIR
+        act_dir = ACTIVIDADES_OUTPUT_DIR
         plan_dir = PLANILLAS_OUTPUT_DIR
     asegurar_directorios()
 
@@ -147,6 +194,12 @@ def main(argv=None):
             if desconocidas:
                 parser.error(f"semana(s) desconocida(s): {', '.join(desconocidas)}")
         rutas.extend(generar_laboratorios(solo=args.semana, output_dir=lab_dir))
+    if args.actividades:
+        if args.semana is not None:
+            desconocidas = sorted(set(args.semana) - set(REGISTRO_ACTIVIDADES))
+            if desconocidas:
+                parser.error(f"semana(s) desconocida(s): {', '.join(desconocidas)}")
+        rutas.extend(generar_actividades(solo=args.semana, output_dir=act_dir))
     if args.planillas:
         rutas.extend(generar_planillas(output_dir=plan_dir))
 

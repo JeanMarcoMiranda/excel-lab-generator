@@ -297,10 +297,14 @@ def _verificar_archivo(ruta, args):
                   f"{resultado.get('formula_count', 0)} fórmulas revisadas")
 
     es_planilla = "planillas" in ruta.parts
+    es_actividad = "actividades" in ruta.parts
     if es_planilla:
         _verificar_puntos_planilla(ruta, errores, avisos)
         if not args.no_recalc:
             _tier2_planilla(ruta, errores, avisos)
+    elif es_actividad:
+        avisos.append("Actividad en clase: sin guía ni solucionario "
+                      "(las indicaciones viven en LMS); solo dataset y celdas de trabajo")
     else:
         faltan = [hoja for hoja in ("00_Guia_Laboratorio", "99_Solucionario_Docente")
                   if hoja not in resultado.get("sheets_checked", [])]

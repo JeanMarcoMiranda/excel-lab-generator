@@ -264,6 +264,46 @@ def respuesta_texto(ws, fila, tema, col_letra="E", minimo=24, max_altura=90):
     ws.row_dimensions[fila].height = max(ws.row_dimensions[fila].height or minimo, altura)
 
 
+# ==============================================================================
+# Zona de codigo (transcripcion de procedimientos VBA)
+# ==============================================================================
+
+def zona_codigo(ws, fila, tema, lineas=None, filas_libres=0, editable=True,
+                numerar=True, col_fin="E"):
+    """Zona para transcribir codigo VBA: una instruccion por fila.
+
+    Con ``numerar`` la instruccion va en B hasta ``col_fin`` y el numero de linea
+    en A (hojas de ejercicio). Sin numerar ocupa desde A (bloques de referencia).
+    ``editable`` pinta la zona con el amarillo de trabajo; si es falso usa la
+    zebra de las tablas de referencia. Devuelve ``(fila_inicio, fila_siguiente)``.
+    """
+    lineas = list(lineas or [])
+    total = max(len(lineas), filas_libres)
+    relleno = tema.fill_input if editable else tema.fill_zebra
+    col_ini = "B" if numerar else "A"
+    columna_texto = 2 if numerar else 1
+    columnas_fill = ("B", "C", "D", "E") if numerar else ("A", "B", "C", "D", "E")
+    inicio = fila
+    for indice in range(1, total + 1):
+        texto = lineas[indice - 1] if indice <= len(lineas) else None
+        if numerar:
+            numero = ws.cell(row=fila, column=1, value=indice)
+            numero.font = tema.font_small
+            numero.alignment = tema.align_center
+            numero.border = tema.border_thin
+        ws.merge_cells(f"{col_ini}{fila}:{col_fin}{fila}")
+        for columna in ("A", "B", "C", "D", "E"):
+            ws[f"{columna}{fila}"].border = tema.border_thin
+        for columna in columnas_fill:
+            ws[f"{columna}{fila}"].fill = relleno
+        celda = ws.cell(row=fila, column=columna_texto, value=texto)
+        celda.font = tema.font_code
+        celda.alignment = tema.align_left
+        ws.row_dimensions[fila].height = 16
+        fila += 1
+    return inicio, fila
+
+
 __all__ = [
     "nueva_hoja",
     "ajustar_anchos",
@@ -279,4 +319,5 @@ __all__ = [
     "pie_pagina",
     "zona_preguntas",
     "respuesta_texto",
+    "zona_codigo",
 ]
