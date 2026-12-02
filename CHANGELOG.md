@@ -3,7 +3,7 @@
 Cambios notables del proyecto. Las versiones siguen el flujo gitflow
 (`release/x.y` → `main` con tag `vx.y`).
 
-## [Unreleased]
+## [1.3] - 2026-12-02
 
 ### Cambiado
 - El repositorio pasa a ser un **motor genérico**: el material real se lee de un
