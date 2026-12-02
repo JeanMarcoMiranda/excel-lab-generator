@@ -162,8 +162,9 @@ Flags que se propagan a la verificación:
 
 1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (referencia de
    convenciones). Usa solo helpers de `modulos.laboratorios.api`; conserva
-   solo el `pie(...)` local. Cierra `crear_semana_0X(...)` con `assert` de
-   puntaje total == 20.
+   solo el `pie(...)` local. Declara `PUNTAJES = {"01": 4, ...}` (suma 20)
+   y deriva de ahí cada puntaje (`nota_puntaje`, `con_puntaje`); el solucionario
+   cierra con `validar_puntajes(PUNTAJES, sumas_por_bloque(bloques))`.
 2. No hay que registrarla: `REGISTRO_SEMANAS` se arma solo a partir de los archivos `semanaXX.py` (`modulos/registro.py`); basta con que el módulo defina `crear_semana_0X(output_dir=...)`.
 3. Genera y verifica: `make lab SEMANA=0X VERIFY=1`. Si un `error_value` nuevo
    es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un
