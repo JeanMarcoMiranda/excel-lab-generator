@@ -49,7 +49,8 @@ modulos/registro.py      # autodescubrimiento semanaXX.py / actividadXX.py
 modulos/laboratorios/    # una semana por archivo + api.py (REGISTRO_SEMANAS automático)
 modulos/actividades/     # una actividad por archivo + api.py (REGISTRO_ACTIVIDADES automático)
 modulos/planillas/       # generador desde datos/alumnos/<curso>/<seccion>.json
-datos/alumnos/           # JSON de alumnos por curso/sección
+datos/alumnos/           # JSON reales de alumnos (no versionados)
+datos/ejemplos/alumnos/  # JSON ficticio de referencia (tests)
 tests/                   # pytest
 ```
 
@@ -66,7 +67,9 @@ tests/                   # pytest
 
 1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` (`curso`,
    `codigo_curso`, `seccion`, `alumnos` con `codigo` único y
-   `nombre_completo` no vacío).
+   `nombre_completo` no vacío). Copia el formato de
+   `datos/ejemplos/alumnos/`; los JSON reales quedan fuera de git
+   (`.gitignore`) porque contienen datos personales.
 2. Si el curso tiene estructura propia, regístrala en `esquema_para_curso()`
    (`modulos/planillas/generador.py`).
 3. Genera y verifica: `.venv/bin/python main.py --planillas --verificar`.

@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from config.settings import EJEMPLOS_ALUMNOS_DIR
 from modulos.planillas import generador as gen
 
 
@@ -60,7 +61,11 @@ def test_alumno_sin_nombre_rechazado(tmp_path):
         gen.cargar_datos_curso(_escribir(tmp_path, datos))
 
 
-def test_json_real_sigue_valido():
-    for archivo in gen.descubrir_archivos_alumnos():
+def test_json_de_alumnos_validos():
+    """El JSON de ejemplo (siempre presente) y los reales locales, si existen."""
+    archivos = (gen.descubrir_archivos_alumnos(EJEMPLOS_ALUMNOS_DIR)
+                + gen.descubrir_archivos_alumnos())
+    assert archivos, "falta el JSON de ejemplo en datos/ejemplos/alumnos/"
+    for archivo in archivos:
         datos = gen.cargar_datos_curso(archivo)
         assert datos["alumnos"]

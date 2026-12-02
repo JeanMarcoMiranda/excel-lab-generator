@@ -8,6 +8,10 @@ __pycache__/
 # Archivos del sistema
 .DS_Store
 
+# Datos reales de alumnos (personales): solo locales, nunca versionar.
+# El formato de referencia esta en datos/ejemplos/alumnos/.
+datos/alumnos/**/*.json
+
 # Salidas generadas por el proyecto
 salida/
 

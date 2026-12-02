@@ -83,6 +83,8 @@ Datos de entrada: `datos/alumnos/<codigo_curso>/<seccion>.json`, con campos
 `curso`, `codigo_curso`, `seccion` y `alumnos` (cada alumno: `codigo` único y
 `nombre_completo` no vacío; `seccion` por alumno opcional).
 
+> Los JSON de `datos/alumnos/` tienen datos personales reales: están en `.gitignore` y **nunca se versionan**. El formato de referencia (alumnos ficticios, usado también por los tests) está en `datos/ejemplos/alumnos/curso_ejemplo/seccion_ejemplo.json`.
+
 ```bash
 .venv/bin/python main.py --planillas                # solo planillas
 .venv/bin/python main.py --planillas --verificar    # + verificación (recomendado)
