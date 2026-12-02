@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 
 from modulos.laboratorios import REGISTRO_SEMANAS
 
-SEMANAS_ESPERADAS = {"02", "03", "04", "05", "06"}
+SEMANAS_ESPERADAS = {"02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15"}
 
 
 def test_registro_contiene_semanas_esperadas():
