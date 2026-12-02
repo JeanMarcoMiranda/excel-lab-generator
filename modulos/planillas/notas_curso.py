@@ -1,8 +1,19 @@
 """Planilla de notas de laboratorios, practicas calificadas y proyecto final.
 
-Lee el JSON que genera ``scripts/exportar_notas_curso.py`` (proyecto
-exportador-lms) y crea una hoja con un alumno por fila y una columna
-por evaluacion. Las notas vacias en LMS no se convierten en 0.
+Lee un JSON exportado desde el aula virtual (LMS) y crea una hoja con un
+alumno por fila y una columna por evaluacion, agrupadas por tipo. Las notas
+vacias no se convierten en 0.
+
+Formato esperado del JSON::
+
+    {
+      "curso": "...", "consultado": "AAAA-MM-DD HH:MM",
+      "evaluaciones": [{"etiqueta": "Lab 1", "tipo": "Lab" | "PC" | "PF"}, ...],
+      "alumnos": [{"codigo": "...", "nombre_completo": "...", "seccion": "...",
+                   "notas": {"Lab 1": {"nota": 15 | null,
+                                       "estado": "calificado" | "por_calificar" |
+                                                 "reenviado" | "sin_registro"}}}]
+    }
 
 Uso (desde la raiz del repo)::
 
@@ -70,7 +81,7 @@ def crear_planilla_notas(datos: dict, ruta: Path) -> str:
     _banda(ws, 1, f"{datos['curso']} · {contenido}",
            TEMA_PLANILLA.font_titulo, n_col)
     ws.row_dimensions[1].height = 30
-    _banda(ws, 2, f"Notas de 0 a 20 · LMS consultado: {datos['consultado']}",
+    _banda(ws, 2, f"Notas de 0 a 20 · Consultado: {datos['consultado']}",
            TEMA_PLANILLA.font_subtitulo, n_col)
     _encabezado_grupos(ws, evaluaciones, n_ini)
 

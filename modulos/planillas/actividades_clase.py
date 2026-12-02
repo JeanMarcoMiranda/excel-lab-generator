@@ -1,8 +1,16 @@
 """Planilla de puntos por actividades en clase.
 
-Lee el JSON que genera ``scripts/exportar_actividades_clase.py`` (proyecto
-exportador-lms) y crea una hoja con un alumno por fila y una columna
-por actividad: 0.5 si cumplio, 0 si no.
+Lee un JSON exportado desde el aula virtual (LMS) y crea una hoja con un
+alumno por fila y una columna por actividad: 0.5 si cumplio, 0 si no.
+
+Formato esperado del JSON::
+
+    {
+      "curso": "...", "consultado": "AAAA-MM-DD HH:MM",
+      "actividades": [{"semana": "S01"}, ...],
+      "alumnos": [{"codigo": "...", "nombre_completo": "...", "seccion": "...",
+                   "estados": {"S01": "enviado" | "calificado_sin_envio" | "no_enviado"}}]
+    }
 
 Uso (desde la raiz del repo)::
 
@@ -67,7 +75,7 @@ def crear_planilla_actividades(datos: dict, ruta: Path) -> str:
     ws.row_dimensions[1].height = 30
     _banda(ws, 2,
            f"{semanas[0]} a {semanas[-1]} · {PUNTOS_ACTIVIDAD} puntos por actividad "
-           f"cumplida · LMS consultado: {datos['consultado']}",
+           f"cumplida · Consultado: {datos['consultado']}",
            TEMA_PLANILLA.font_subtitulo, n_col)
 
     fila = helpers.tabla_encabezado(ws, FILA_ENCABEZADO, columnas, TEMA_PLANILLA)
@@ -89,7 +97,7 @@ def crear_planilla_actividades(datos: dict, ruta: Path) -> str:
             celda = ws.cell(row=fila, column=n_ini + 1 + i)
             if estado == "calificado_sin_envio":
                 celda.fill = TEMA_PLANILLA.fill_input
-                celda.comment = Comment("Calificado sin envío en LMS", "Planilla")
+                celda.comment = Comment("Calificado sin envío en el aula virtual", "Planilla")
             elif estado == "no_enviado":
                 celda.fill = TEMA_PLANILLA.fill_red
         for col in (col_cumplidas, col_total):
@@ -104,7 +112,7 @@ def crear_planilla_actividades(datos: dict, ruta: Path) -> str:
 
     fila = helpers.pie_pagina(
         ws, fila + 1,
-        "Rojo: sin envío (0). Amarillo: calificado sin envío en LMS (0.5).",
+        "Rojo: sin envío (0). Amarillo: calificado sin envío en el aula virtual (0.5).",
         TEMA_PLANILLA, col_fin=ultima_col,
     )
 
