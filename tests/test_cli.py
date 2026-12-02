@@ -62,7 +62,8 @@ def test_generar_laboratorio_en_salida_custom(tmp_path):
 
 
 def test_generar_planillas_en_salida_custom(tmp_path):
-    rutas = main.generar_planillas(output_dir=tmp_path / "plan")
+    rutas = main.generar_planillas(output_dir=tmp_path / "plan",
+                                   datos_dir=settings.EJEMPLOS_ALUMNOS_DIR)
     assert len(rutas) == 1
     ruta = Path(rutas[0])
     assert ruta.exists()
