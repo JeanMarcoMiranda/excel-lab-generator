@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 
 from modulos.actividades import (
@@ -18,8 +19,17 @@ from modulos.actividades import (
 )
 
 
-def test_registro_contiene_actividades_esperadas():
-    assert set(REGISTRO_ACTIVIDADES) == {"07", "08", "09", "10", "11", "12", "13", "14", "15"}
+@pytest.mark.parametrize("clave", sorted(REGISTRO_ACTIVIDADES))
+def test_cada_actividad_genera_libro_sin_guia_ni_solucionario(tmp_path, clave):
+    ruta = Path(REGISTRO_ACTIVIDADES[clave](output_dir=tmp_path))
+    assert ruta.exists(), f"actividad {clave} no genero archivo"
+    wb = load_workbook(ruta, data_only=False)
+    try:
+        assert wb.sheetnames, f"actividad {clave} sin hojas"
+        assert "00_Guia_Laboratorio" not in wb.sheetnames
+        assert "99_Solucionario_Docente" not in wb.sheetnames
+    finally:
+        wb.close()
 
 
 def test_actividad15_hojas_tienen_cierre_y_amarillas(tmp_path):
