@@ -1,29 +1,32 @@
 """Registro automatico de semanas y actividades (modulos.registro)."""
 
 import sys
-from pathlib import Path
 
 import pytest
 
+from config.settings import CONTENIDO_DIR
 from modulos.actividades import REGISTRO_ACTIVIDADES
 from modulos.laboratorios import REGISTRO_SEMANAS
 from modulos.registro import descubrir
 
-RAIZ = Path(__file__).resolve().parent.parent
-
 
 def _claves_en_disco(carpeta, prefijo):
-    return {p.stem[len(prefijo):] for p in (RAIZ / "modulos" / carpeta).glob(f"{prefijo}[0-9][0-9].py")}
+    return {p.stem[len(prefijo):]
+            for p in (CONTENIDO_DIR / carpeta).glob(f"{prefijo}[0-9][0-9].py")}
 
 
 def test_registro_semanas_coincide_con_archivos():
+    assert REGISTRO_SEMANAS, "el contenido activo no define laboratorios"
     assert set(REGISTRO_SEMANAS) == _claves_en_disco("laboratorios", "semana")
-    assert REGISTRO_SEMANAS["05"].__name__ == "crear_semana_05"
+    for clave, funcion in REGISTRO_SEMANAS.items():
+        assert funcion.__name__ == f"crear_semana_{clave}"
 
 
 def test_registro_actividades_coincide_con_archivos():
+    assert REGISTRO_ACTIVIDADES, "el contenido activo no define actividades"
     assert set(REGISTRO_ACTIVIDADES) == _claves_en_disco("actividades", "actividad")
-    assert REGISTRO_ACTIVIDADES["07"].__name__ == "crear_actividad_07"
+    for clave, funcion in REGISTRO_ACTIVIDADES.items():
+        assert funcion.__name__ == f"crear_actividad_{clave}"
 
 
 def test_registros_ordenados():

@@ -8,9 +8,8 @@ from config import settings
 
 def test_listar_devuelve_cero(capsys):
     assert main.main(["--listar"]) == 0
-    lineas = capsys.readouterr().out.split()
-    assert lineas == ["02", "03", "04", "05", "06", "07", "08", "09", "10",
-                      "11", "12", "13", "14", "15"]
+    from modulos.laboratorios import REGISTRO_SEMANAS
+    assert capsys.readouterr().out.split() == list(REGISTRO_SEMANAS)
 
 
 def test_semana_desconocida_falla():
@@ -56,7 +55,9 @@ def test_laboratorios_todos_genera_todas(tmp_path):
 
 
 def test_generar_laboratorio_en_salida_custom(tmp_path):
-    rutas = main.generar_laboratorios(solo=["03"], output_dir=tmp_path / "labs")
+    from modulos.laboratorios import REGISTRO_SEMANAS
+    primera = next(iter(REGISTRO_SEMANAS))
+    rutas = main.generar_laboratorios(solo=[primera], output_dir=tmp_path / "labs")
     assert len(rutas) == 1
     assert Path(rutas[0]).parent == tmp_path / "labs"
 

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
+from modulos.contenido import texto_pie
 from modulos.laboratorios import api
 
 
@@ -13,7 +14,8 @@ def test_pie_semana_texto(tmp_path):
     wb = Workbook()
     ws = wb.active
     api.pie_semana(ws, 3, "06")
-    assert ws["A3"].value == "Curso de ejemplo · Semana 06 · Institución"
+    assert ws["A3"].value == texto_pie("06")
+    assert "Semana 06" in ws["A3"].value
 
 
 def test_finalizar_hoja(tmp_path):

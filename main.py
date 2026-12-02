@@ -14,6 +14,7 @@ from pathlib import Path
 from config.settings import (
     ACTIVIDADES_OUTPUT_DIR,
     ALUMNOS_DIR,
+    EJEMPLOS_ALUMNOS_DIR,
     LABORATORIOS_OUTPUT_DIR,
     PLANILLAS_OUTPUT_DIR,
     asegurar_directorios,
@@ -41,7 +42,18 @@ def generar_actividades(solo=None, output_dir=ACTIVIDADES_OUTPUT_DIR):
     return [fn(output_dir=output_dir) for fn in funciones]
 
 
-def generar_planillas(output_dir=PLANILLAS_OUTPUT_DIR, datos_dir=ALUMNOS_DIR):
+def generar_planillas(output_dir=PLANILLAS_OUTPUT_DIR, datos_dir=None):
+    """Genera las planillas desde ``datos_dir``.
+
+    Sin ``datos_dir`` usa ``datos/alumnos/`` y, si no hay JSON reales (p. ej. en
+    un clon limpio), los alumnos ficticios de ``ejemplos/alumnos/``.
+    """
+    if datos_dir is None:
+        datos_dir = ALUMNOS_DIR
+        if not any(Path(ALUMNOS_DIR).rglob("*.json")):
+            LOG.info("Sin JSON en %s: se usan los alumnos de ejemplo de %s",
+                     ALUMNOS_DIR, EJEMPLOS_ALUMNOS_DIR)
+            datos_dir = EJEMPLOS_ALUMNOS_DIR
     rutas = crear_planillas(output_dir=output_dir, datos_dir=datos_dir)
     for ruta in rutas:
         LOG.info("Archivo generado correctamente: %s", ruta)

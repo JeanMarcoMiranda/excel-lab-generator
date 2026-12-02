@@ -33,7 +33,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from config.settings import ALUMNOS_DIR
+from config.settings import ALUMNOS_DIR, EJEMPLOS_ALUMNOS_DIR
+from modulos.contenido import atributo
 
 RAIZ = Path(__file__).resolve().parent
 SKILL = RAIZ / ".opencode" / "skills" / "minimax-xlsx"
@@ -46,20 +47,11 @@ PY_SISTEMA = shutil.which("python3")
 XL = shutil.which("xl")
 SOFFICE = shutil.which("soffice")
 
-# Errores de celda intencionales: la bitacora del solucionario de la semana 02
-# muestra #DIV/0! y #REF! como ejemplos pedagogicos. Son celdas de error
-# cacheadas, no las produce una formula rota.
-ERRORES_ESPERADOS = {
-    "Laboratorio_Semana02_ProcesamientoDatos.xlsx": {
-        ("99_Solucionario_Docente", "B58"): "#DIV/0!",
-        ("99_Solucionario_Docente", "B60"): "#REF!",
-    },
-    "Laboratorio_Semana06_ProcesamientoDatos.xlsx": {
-        # Solucionario: muestra el error #N/A que produce una BUSCARV sin
-        # SI.ERROR (es el valor pedagogico que pide el ejercicio 04).
-        ("99_Solucionario_Docente", "C29"): "#N/A",
-    },
-}
+# Errores de celda intencionales (p. ej. un solucionario que muestra #DIV/0! como
+# ejemplo pedagogico). Cada contenido los declara en <contenido>/verificacion.py:
+#   ERRORES_ESPERADOS = {"Archivo.xlsx": {("Hoja", "B58"): "#DIV/0!"}}
+# Cualquier otro error_value bloquea la verificacion.
+ERRORES_ESPERADOS = atributo("verificacion", "ERRORES_ESPERADOS", {})
 
 TIPOS_HARD = {"broken_sheet_ref", "malformed_error_cell", "file_error"}
 
@@ -131,9 +123,11 @@ def _verificar_puntos_planilla(ruta, errores, avisos):
 
     codigo = ruta.parent.name
     seccion_archivo = ruta.stem[len("planilla_"):]
-    jsons = sorted(ALUMNOS_DIR.glob(f"{codigo}/*.json"))
+    jsons = (sorted(ALUMNOS_DIR.glob(f"{codigo}/*.json"))
+             or sorted(EJEMPLOS_ALUMNOS_DIR.glob(f"{codigo}/*.json")))
     if not jsons:
-        errores.append(f"Planilla: no hay JSON de datos en {ALUMNOS_DIR / codigo}/")
+        errores.append(f"Planilla: no hay JSON de datos para {codigo} en {ALUMNOS_DIR}/ "
+                       f"ni en {EJEMPLOS_ALUMNOS_DIR}/")
         return
 
     datos = None
@@ -304,7 +298,7 @@ def _verificar_archivo(ruta, args):
             _tier2_planilla(ruta, errores, avisos)
     elif es_actividad:
         avisos.append("Actividad en clase: sin guía ni solucionario "
-                      "(las indicaciones viven en LMS); solo dataset y celdas de trabajo")
+                      "(las indicaciones van en el enunciado); solo dataset y celdas de trabajo")
     else:
         faltan = [hoja for hoja in ("00_Guia_Laboratorio", "99_Solucionario_Docente")
                   if hoja not in resultado.get("sheets_checked", [])]
