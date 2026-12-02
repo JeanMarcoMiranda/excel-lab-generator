@@ -45,8 +45,9 @@ verificar.py             # Nivel 1 estático + assert de puntos + Nivel 2 LibreO
 config/estilos.py        # TEMA_LAB / TEMA_PLANILLA (únicos estilos permitidos)
 config/settings.py       # rutas + asegurar_directorios()
 modulos/helpers.py       # constructores de hoja (reciben un Tema)
-modulos/laboratorios/    # una semana por archivo + api.py + REGISTRO_SEMANAS
-modulos/actividades/     # una actividad por archivo + api.py + REGISTRO_ACTIVIDADES
+modulos/registro.py      # autodescubrimiento semanaXX.py / actividadXX.py
+modulos/laboratorios/    # una semana por archivo + api.py (REGISTRO_SEMANAS automático)
+modulos/actividades/     # una actividad por archivo + api.py (REGISTRO_ACTIVIDADES automático)
 modulos/planillas/       # generador desde datos/alumnos/<curso>/<seccion>.json
 datos/alumnos/           # JSON de alumnos por curso/sección
 tests/                   # pytest
@@ -57,7 +58,7 @@ tests/                   # pytest
 1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (referencia
    de convenciones). Usa solo `modulos.laboratorios.api` (`pie_semana` vía tu
    `pie(...)` local, `finalizar_hoja` por hoja, `ensamblar_libro` al final).
-2. Regístrala en `REGISTRO_SEMANAS` (`modulos/laboratorios/__init__.py`).
+2. No hay que registrarla: `REGISTRO_SEMANAS` se arma solo a partir de los archivos `semanaXX.py` (`modulos/registro.py`); basta con que el módulo defina `crear_semana_0X(output_dir=...)`.
 3. Genera y verifica: `.venv/bin/python main.py --laboratorios --semana 0X --verificar`.
 4. Revisa el PDF con `make preview`.
 
