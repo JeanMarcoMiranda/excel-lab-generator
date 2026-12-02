@@ -97,6 +97,13 @@ def respuesta_texto(ws, fila):
     return helpers.respuesta_texto(ws, fila, TEMA_LAB)
 
 
+def zona_codigo(ws, fila, lineas=None, filas_libres=0, editable=True,
+                numerar=True, col_fin="E"):
+    return helpers.zona_codigo(ws, fila, TEMA_LAB, lineas=lineas,
+                               filas_libres=filas_libres, editable=editable,
+                               numerar=numerar, col_fin=col_fin)
+
+
 # ==============================================================================
 # Pie, cierre de hoja y ensamblaje del libro (comunes a todas las semanas)
 # ==============================================================================
@@ -191,6 +198,7 @@ __all__ = [
     "lista",
     "zona_preguntas",
     "respuesta_texto",
+    "zona_codigo",
     "pie_semana",
     "finalizar_hoja",
     "ensamblar_libro",
