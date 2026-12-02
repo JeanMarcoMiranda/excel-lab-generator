@@ -3,41 +3,47 @@
 Cambios notables del proyecto. Las versiones siguen el flujo gitflow
 (`release/x.y` → `main` con tag `vx.y`).
 
+## [Unreleased]
+
+### Cambiado
+- El repositorio pasa a ser un **motor genérico**: el material real se lee de un
+  paquete de contenido local (`contenido/`, no versionado) y el repositorio trae
+  solo `ejemplos/` con material ficticio.
+- El pie de página toma el nombre del curso y la institución de `curso.json`.
+- Los esquemas de planilla y los errores intencionales se declaran en el paquete
+  de contenido (`planillas.py`, `verificacion.py`).
+- `make planillas` usa los alumnos de ejemplo cuando no hay datos reales.
+- Documentación reescrita de forma general (README, guía de uso, AGENTS).
+
+### Agregado
+- Puntajes declarados una sola vez por laboratorio (`PUNTAJES`), con validación
+  por ejercicio (`validar_puntajes`) y un test que contrasta guía, hojas y solucionario.
+- Laboratorio, actividad, esquema de planilla, alumnos y plantilla de enunciado de ejemplo.
+- Tests de las planillas generadas desde exportes del aula virtual.
+
 ## [1.2] - 2026-12-02
 
 ### Agregado
-- Laboratorios de las semanas 07 a 15 (guía, hojas de ejercicio y
-  solucionario docente, 20 pts cada uno).
-- Actividades en clase de las semanas 07 a 15 (`modulos/actividades/`):
-  libros cortos con dataset y celdas amarillas, sin guía ni solucionario.
-  Enunciados para LMS en `actividadXX.md`.
-- CLI `--actividades` con selector requerido (`--semana XX` o `--todos`) y
-  atajos `make actividad SEMANA=XX` / `make actividades`.
-- Generación selectiva de laboratorios: `--laboratorios` exige `--semana XX`
-  o `--todos` (`make lab SEMANA=XX` / `make labs`).
-- Helper `zona_codigo` para transcribir procedimientos VBA.
-- Planillas de actividades en clase y de notas desde exportes de LMS
-  (`modulos/planillas/actividades_clase.py`, `notas_curso.py`).
-- Guía de uso (`GUIA_USO.md`).
+- Actividades en clase: libros cortos con dataset y celdas de trabajo, con su CLI
+  (`--actividades`) y atajos de Make.
+- Generación selectiva con selector obligatorio (`--semana XX` o `--todos`).
+- Helper `zona_codigo` para transcribir procedimientos de código.
+- Planillas desde exportes del aula virtual.
+- Guía de uso.
 
 ### Cambiado
-- Registro automático de semanas y actividades (`modulos/registro.py`):
-  agregar una semana o actividad es solo crear su archivo.
-- Las actividades usan su propia interfaz (`modulos/actividades/api.py`)
-  con un único `ensamblar_actividad`.
-- Tests parametrizados sobre los registros (80 tests).
+- Registro automático de semanas y actividades (`modulos/registro.py`).
+- Interfaz propia para actividades (`modulos/actividades/api.py`).
+- Tests parametrizados sobre los registros.
 
 ### Corregido
-- Contenido y diseño de las semanas 02 a 06 (formatos, anchos de
-  encabezado, print_area, textos de la guía).
+- Ajustes de contenido y diseño en varios laboratorios.
 
 ### Seguridad
-- Los datos reales de alumnos (`datos/alumnos/**/*.json`) dejan de
-  versionarse y se eliminaron del historial. Los tests usan un JSON
-  ficticio en `datos/ejemplos/alumnos/`.
+- Los datos de alumnos dejan de versionarse; los tests usan datos ficticios.
 
 ## [1.1] - 2026-09-28
 
 - Base técnica: tests, registro único de semanas y corrección de anchos.
-- Refactor de laboratorios con `modulos/laboratorios/api.py`.
-- CLI extendida, logging, lint con ruff, pins de dependencias y README.
+- Interfaz común de laboratorios (`modulos/laboratorios/api.py`).
+- CLI extendida, logging, lint con ruff, dependencias fijadas y README.

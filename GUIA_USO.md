@@ -1,206 +1,158 @@
-# Guía de uso — Generador de laboratorios y planillas
+# Guía de uso
 
-Genera los libros `.xlsx` del curso **Curso de ejemplo (Institución)** y las
-**planillas de notas** por curso/sección. Todo lo generado vive en `salida/`
-(ignorado por git, no se commitea).
+Guía detallada para instalar, generar, verificar y crear material con Excel Lab
+Generator. Para una visión general, consulta el [README](README.md).
 
-## 1. Requisitos e instalación
-
-- Python 3.9+ con el venv del proyecto (solo hay una dependencia de runtime:
-  `openpyxl==3.1.5`).
-- Para desarrollo: `pytest` y `ruff` (`requirements-dev.txt`).
-- Herramientas externas opcionales: `LibreOffice` (`soffice`, para el recálculo
-  de planillas), `xl` (para `make diff`) y la skill `minimax-xlsx`
-  (en `.opencode/skills/`).
+## 1. Instalación
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt        # runtime: openpyxl
-.venv/bin/pip install -r requirements-dev.txt    # dev: pytest + ruff
+.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt   # solo para desarrollo
 ```
 
-> Nota: el `.venv` es Python 3.9, por eso `verificar.py` ejecuta los scripts
-> de la skill con el `python3` del sistema (>= 3.10).
+Ejecuta todos los comandos desde la raíz del repositorio. Los imports son de nivel
+superior (`config.*`, `modulos.*`) y no hace falta instalar un paquete.
 
-Todos los comandos se ejecutan desde la raíz del repo (los imports son
-top-level: `config.*`, `modulos.*`, no hay paquete instalado).
+Para usar `--verificar` se necesita además:
 
-## 2. Conceptos clave
+- Python 3.10+ del sistema (`python3`), que ejecuta los scripts de verificación
+  incluidos en `.opencode/skills/minimax-xlsx/` (licencia MIT).
+- LibreOffice (`soffice`) para el recálculo de planillas y la vista previa en PDF.
 
-| Concepto       | Qué es | Dónde sale |
-|----------------|--------|------------|
-| Laboratorios   | Hojas de práctica por semana (`02`–`06`): guía + ejercicios + solucionario docente | `salida/laboratorios/Laboratorio_SemanaXX_ProcesamientoDatos.xlsx` |
-| Planillas      | Notas por curso/sección, generadas desde JSON | `salida/planillas/<codigo_curso>/planilla_<seccion>.xlsx` |
-| Verificación   | Revisa fórmulas y errores sin abrir Excel | `verificar.py` (niveles 1 y 2, ver §6) |
-| Preview        | Render a PDF para revisión visual | `salida/preview/` vía `make preview` |
+## 2. Conceptos
 
-Semanas disponibles: ver con `.venv/bin/python main.py --listar`
-(fuente de verdad: los archivos `modulos/laboratorios/semanaXX.py`, que
-`REGISTRO_SEMANAS` descubre automáticamente).
+| Concepto | Qué es | Dónde vive |
+|---|---|---|
+| Laboratorio | Libro con guía (`00_Guia_Laboratorio`), hojas de ejercicio y solucionario (`99_Solucionario_Docente`) | `<contenido>/laboratorios/semanaXX.py` |
+| Actividad | Libro corto: dataset y hojas de trabajo, sin guía ni solucionario | `<contenido>/actividades/actividadXX.py` |
+| Enunciado | Instrucciones de una actividad para el aula virtual | `<contenido>/enunciados/` |
+| Planilla | Registro de notas por curso y sección | `datos/alumnos/<codigo_curso>/<seccion>.json` |
+| Paquete de contenido | Conjunto de todo lo anterior | `contenido/` (privado) o `ejemplos/` |
 
-## 3. Uso diario: generar un laboratorio específico
+**Paquete de contenido activo.** Si existe `contenido/__init__.py` se usa
+`contenido/`; si no, `ejemplos/`. Para forzar uno: `EXCEL_LAB_CONTENIDO=ejemplos make test`.
 
-Este es el flujo más común. Genera **solo** la semana indicada:
+**Celdas de trabajo.** El estudiante escribe solo en las celdas amarillas. El resto
+del libro (datos, encabezados y pies) es de referencia.
+
+## 3. Generar
 
 ```bash
-make lab SEMANA=06              # genera solo la semana 06
-make lab SEMANA=06 VERIFY=1     # genera y verifica
+make lab SEMANA=01               # un laboratorio
+make lab SEMANA=01 VERIFY=1      # generar y verificar
+make labs                        # todos los laboratorios (solo de forma explícita)
+make actividad SEMANA=01         # una actividad
+make actividades                 # todas las actividades
+make planillas                   # planillas de notas
 ```
 
-Equivalente directo con el CLI:
+Equivalentes con el CLI:
 
 ```bash
-.venv/bin/python main.py --laboratorios --semana 06 --verificar
+.venv/bin/python main.py --laboratorios --semana 01 --semana 02 --verificar
+.venv/bin/python main.py --actividades --todos
+.venv/bin/python main.py --planillas --salida /tmp/prueba
+.venv/bin/python main.py --listar
 ```
 
-- `--semana` es repetible: `--semana 05 --semana 06` genera ese subconjunto.
-- `--verificar` corre `verificar.py` solo sobre lo generado.
-- `VERIFY=1` en `make` agrega `--verificar` automáticamente.
+`--laboratorios` y `--actividades` exigen `--semana XX` o `--todos`. Así se evita
+regenerar todo por accidente.
 
-## 4. Regenerar todos los laboratorios (solo explícito)
-
-Regenerar todo es la excepción, por eso exige el flag `--todos`:
+## 4. Verificar y revisar
 
 ```bash
-make labs                       # todos los laboratorios
-make labs VERIFY=1              # todos + verificación
+make verificar      # verifica lo ya generado en salida/
+make preview        # PDF por libro en salida/preview/
+make diff A=antes.xlsx B=despues.xlsx
 ```
+
+| Resultado | Significado | Acción |
+|---|---|---|
+| `broken_sheet_ref`, `malformed_error_cell` | Error estructural | Corregir el generador |
+| `error_value` | Una celda muestra un error | Corregir la fórmula o, si es intencional, declararlo en `ERRORES_ESPERADOS` |
+| `unknown_name_ref` | Función que el verificador no reconoce | Aviso; las funciones en español son falsos positivos |
+| Diferencia en la fórmula de puntos | La planilla no coincide con su esquema | Regenerar y revisar el esquema |
+
+En la revisión visual, comprueba que cada pregunta tenga su celda amarilla al lado,
+que la zona de respuestas se distinga de la tabla de datos y que el área de
+impresión cubra todo el contenido.
+
+## 5. Crear un laboratorio
+
+1. Copia `ejemplos/laboratorios/semana01.py` a `contenido/laboratorios/semanaXX.py`
+   (`XX` con dos dígitos) y renombra la función a `crear_semana_XX`.
+2. Declara `PUNTAJES = {"01": ..., "02": ..., "Reto": ...}`. Debe sumar 20 y es la
+   única fuente de los puntajes:
+   - Encabezado de cada hoja: `nota_puntaje(PUNTAJES["01"])`.
+   - Títulos de la guía y del solucionario: `con_puntaje("Ejercicio 01 - ...", PUNTAJES["01"])`.
+   - Reparto entre criterios: `repartir_puntaje(PUNTAJES["01"], n)`.
+   - Cierre del solucionario: `validar_puntajes(PUNTAJES, sumas_por_bloque(bloques))`.
+3. Construye las hojas solo con `modulos.laboratorios.api`. No definas estilos
+   propios ni armes el `Workbook` a mano: usa `ensamblar_libro`.
+4. Cierra cada hoja con `finalizar_hoja` (inmovilizar paneles y área de impresión).
+5. Genera y verifica: `make lab SEMANA=XX VERIFY=1`, y luego `make preview`.
+
+No hace falta registrar nada: el archivo se descubre solo. Si un ejercicio
+puntuado aún no tiene hoja propia, decláralo en
+`EJERCICIOS_SIN_HOJA = {"clave": "motivo"}` hasta agregarla.
+
+## 6. Crear una actividad
+
+1. Copia `ejemplos/actividades/actividad01.py` a `contenido/actividades/actividadXX.py`.
+2. Usa solo `modulos.actividades.api` (`pie_actividad`, `ensamblar_actividad` y helpers).
+3. Expón los valores esperados como constantes y valídalos al generar.
+4. Redacta el enunciado en `contenido/enunciados/` siguiendo la plantilla de
+   `ejemplos/enunciados/`.
+5. Genera y verifica: `make actividad SEMANA=XX VERIFY=1`.
+
+## 7. Crear una planilla
+
+1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` con el formato de
+   `ejemplos/alumnos/`. Campos obligatorios: `curso`, `codigo_curso`, `seccion` y
+   `alumnos` (cada alumno con `codigo` único y `nombre_completo`).
+2. Si el curso necesita otra estructura, registra su esquema en
+   `contenido/planillas.py` (`ESQUEMAS`, con `EsquemaPlanilla` → `HojaPlanilla` →
+   `BloqueEvaluacion`). Sin registro se usa el esquema genérico.
+3. Genera y verifica: `make planillas VERIFY=1`.
+
+Si `datos/alumnos/` no tiene JSON, `make planillas` usa los alumnos ficticios de
+`ejemplos/alumnos/`.
+
+**Exportes del aula virtual.** `modulos/planillas/actividades_clase.py` y
+`modulos/planillas/notas_curso.py` convierten un JSON exportado del LMS en planillas
+de cumplimiento de actividades y de notas. El formato esperado está en el docstring
+de cada módulo:
 
 ```bash
-.venv/bin/python main.py --laboratorios --todos --verificar
+.venv/bin/python -m modulos.planillas.notas_curso DATOS.json SALIDA.xlsx
 ```
 
-Reglas de seguridad del CLI (evitan regenerar todo por accidente):
+## 8. Privacidad
 
-- `--laboratorios` sin selector falla: hay que pasar `--semana XX` o `--todos`.
-- `--semana` y `--todos` son excluyentes y requieren `--laboratorios`.
-- Invocar `main.py` sin flags falla con ayuda en vez de generar todo.
-- `make gen` exige `SEMANA` (delega en `make lab`); sin `SEMANA` muestra el uso.
+- `contenido/` (material, solucionarios y claves del docente) y
+  `datos/alumnos/**/*.json` (datos personales) están en `.gitignore`.
+- No subas al repositorio datos reales de estudiantes ni enunciados con respuestas.
+- Respalda `contenido/` y `datos/alumnos/` por separado.
 
-## 5. Planillas de notas
+## 9. Solución de problemas
 
-Datos de entrada: `datos/alumnos/<codigo_curso>/<seccion>.json`, con campos
-`curso`, `codigo_curso`, `seccion` y `alumnos` (cada alumno: `codigo` único y
-`nombre_completo` no vacío; `seccion` por alumno opcional).
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `requiere un selector` | Falta `--semana` o `--todos` | Agrega uno de los dos |
+| `--semana y --todos son excluyentes` | Se pasaron ambos | Usa solo uno |
+| `semana(s) desconocida(s)` | No existe el archivo de esa semana | Revisa con `--listar` |
+| `debe definir crear_semana_XX` | El archivo no expone la función esperada | Renombra la función |
+| `el puntaje total debe ser 20` | `PUNTAJES` no suma 20 | Ajusta los puntajes |
+| `el solucionario asigna N pts al ejercicio X` | Los criterios no suman lo que vale el ejercicio | Ajusta los criterios o usa `repartir_puntaje` |
+| Se genera el ejemplo y no tu material | No existe `contenido/__init__.py` | Créalo o define `EXCEL_LAB_CONTENIDO` |
 
-> Los JSON de `datos/alumnos/` tienen datos personales reales: están en `.gitignore` y **nunca se versionan**. El formato de referencia (alumnos ficticios, usado también por los tests) está en `datos/ejemplos/alumnos/curso_ejemplo/seccion_ejemplo.json`.
+## 10. Desarrollo
 
 ```bash
-.venv/bin/python main.py --planillas                # solo planillas
-.venv/bin/python main.py --planillas --verificar    # + verificación (recomendado)
+make test   # tests del motor + contenido/tests (si existe)
+make lint
 ```
 
-Cada JSON produce `salida/planillas/<codigo_curso>/planilla_<seccion>.xlsx`.
-Si el curso tiene estructura propia, debe estar registrada en
-`esquema_para_curso()` (`modulos/planillas/generador.py`); si no, se usa el
-esquema genérico.
-
-## 6. Verificación y revisión visual
-
-`make lab SEMANA=06 VERIFY=1` ya verifica al generar. Otras formas:
-
-```bash
-make verificar                   # verifica lo ya generado en salida/ (no regenera)
-.venv/bin/python verificar.py --preview              # además renderiza PDF a salida/preview/
-.venv/bin/python verificar.py ruta/al/archivo.xlsx   # verifica archivos puntuales
-make diff A=antiguo.xlsx B=nuevo.xlsx                # compara dos libros (requiere `xl`)
-```
-
-Qué revisa `verificar.py`:
-
-- **Nivel 1 (estático):** inspecciona el XML (errores cacheados, referencias a
-  hojas inexistentes, celdas malformadas). Los avisos `unknown_name_ref` son
-  falsos positivos esperados: las funciones están en español (`SUMA`, `SI`,
-  `SUMAR.SI.CONJUNTO`…).
-- **Assert de planillas:** recomputa la fórmula de puntos acumulados con el
-  esquema vigente y la compara con la celda escrita (detecta roturas
-  silenciosas al cambiar bloques o etiquetas).
-- **Nivel 2 (dinámico):** recalcula **solo las planillas** con LibreOffice
-  (aritmética pura). Los laboratorios no se recalculan: Calc en inglés no
-  evalúa funciones en español; su revisión es visual (PDF).
-- **Errores intencionales:** algunos laboratorios muestran errores a propósito
-  (p. ej. `#DIV/0!`/`#REF!` en la semana 02, `#N/A` en la semana 06). Están
-  registrados en `ERRORES_ESPERADOS` de `verificar.py`; cualquier otro error
-  bloquea.
-
-Flags que se propagan a la verificación:
-
-```bash
-.venv/bin/python main.py --laboratorios --semana 06 --verificar --no-recalc  # omite LibreOffice
-.venv/bin/python main.py --laboratorios --semana 06 --verificar --preview    # + PDF
-.venv/bin/python main.py --laboratorios --semana 06 --salida /tmp/demo       # base de salida alterna
-```
-
-## 7. Referencia del CLI (`main.py`)
-
-| Flag | Efecto |
-|------|--------|
-| `--laboratorios --semana XX` | Genera solo esa semana (repetible). Uso diario |
-| `--laboratorios --todos` | Genera todos los laboratorios (solo explícito) |
-| `--planillas` | Genera solo las planillas |
-| `--verificar` | Verifica lo generado con `verificar.py` |
-| `--listar` | Lista las semanas registradas y sale |
-| `--salida DIR` | Cambia el directorio base (`DIR/laboratorios`, `DIR/planillas`) |
-| `--no-recalc` | Con `--verificar`, omite el recálculo con LibreOffice |
-| `--preview` | Con `--verificar`, renderiza PDF a `salida/preview/` |
-| `-q/--quiet`, `-v/--verbose` | Controlan el nivel de log |
-
-## 8. Referencia del Makefile
-
-| Comando | Efecto |
-|---------|--------|
-| `make lab SEMANA=06 [VERIFY=1]` | Genera un laboratorio (uso diario) |
-| `make labs [VERIFY=1]` | Genera todos los laboratorios |
-| `make verificar` | Verifica lo ya generado (no regenera) |
-| `make preview` | Renderiza PDF de `salida/` a `salida/preview/` |
-| `make test` | Corre la suite `pytest` |
-| `make lint` | Revisa estilo con `ruff` |
-| `make diff A=... B=...` | Compara dos libros (requiere `xl`) |
-| `make ayuda` | Lista los targets disponibles |
-
-## 9. Agregar una semana nueva
-
-1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (referencia de
-   convenciones). Usa solo helpers de `modulos.laboratorios.api`; conserva
-   solo el `pie(...)` local. Declara `PUNTAJES = {"01": 4, ...}` (suma 20)
-   y deriva de ahí cada puntaje (`nota_puntaje`, `con_puntaje`); el solucionario
-   cierra con `validar_puntajes(PUNTAJES, sumas_por_bloque(bloques))`.
-2. No hay que registrarla: `REGISTRO_SEMANAS` se arma solo a partir de los archivos `semanaXX.py` (`modulos/registro.py`); basta con que el módulo defina `crear_semana_0X(output_dir=...)`.
-3. Genera y verifica: `make lab SEMANA=0X VERIFY=1`. Si un `error_value` nuevo
-   es intencional, regístralo en `ERRORES_ESPERADOS` de `verificar.py` con un
-   comentario del motivo pedagógico.
-4. Revisa visualmente con `make preview`: celda amarilla contigua a su
-   etiqueta, encabezados de zona de respuestas distintos de la tabla, sin
-   sobre-decoración.
-
-## 10. Agregar una planilla nueva
-
-1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` con los campos
-   obligatorios.
-2. Si el curso tiene estructura propia, regístrala en `esquema_para_curso()`
-   (`modulos/planillas/generador.py`).
-3. Genera y verifica: `.venv/bin/python main.py --planillas --verificar`.
-4. Revisa el PDF con `make preview`.
-
-## 11. Solución de problemas
-
-| Síntoma | Causa probable | Solución |
-|---------|----------------|----------|
-| `error: --laboratorios requiere un selector` | Falta `--semana` o `--todos` | Agrega `--semana XX` (o `--todos`) |
-| `error: --semana y --todos son excluyentes` | Se pasaron ambos | Usa solo uno |
-| `error: --semana y --todos requieren --laboratorios` | Selector sin `--laboratorios` | Agrega `--laboratorios` |
-| `error: semana(s) desconocida(s)` | Semana no registrada | Revisa con `--listar` |
-| `Uso: make lab SEMANA=06` | Falta `SEMANA=` | `make lab SEMANA=06` |
-| Verificación bloquea por `error_value` | Error no registrado | Si es pedagógico, añádelo a `ERRORES_ESPERADOS` con comentario; si no, corrige la fórmula |
-| `unknown_name_ref` en el reporte | Funciones en español | Avisos esperados, no bloquean |
-
-## 12. Desarrollo
-
-```bash
-make test    # .venv/bin/python -m pytest tests/ -q
-make lint    # ruff check main.py verificar.py config modulos tests
-```
-
-Convenciones: código, docstrings y commits en español; commits con prefijo
-convencional (`feat:`, `fix:`, `docs:`, …). Ramas (gitflow):
-`main` (estable) ← `develop` ← `feature/*` / `docs/*`.
+Los tests del motor se ejecutan sobre el contenido activo. En un clon limpio
+validan `ejemplos/`; en tu equipo, también tu material.

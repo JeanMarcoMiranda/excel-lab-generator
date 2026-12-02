@@ -8,14 +8,13 @@ __pycache__/
 # Archivos del sistema
 .DS_Store
 
+# Contenido real del curso (semanas, actividades, enunciados, esquemas):
+# solo local, nunca versionar. El formato de referencia esta en ejemplos/.
+contenido/
+
 # Datos reales de alumnos (personales): solo locales, nunca versionar.
-# El formato de referencia esta en datos/ejemplos/alumnos/.
+# El formato de referencia esta en ejemplos/alumnos/.
 datos/alumnos/**/*.json
 
 # Salidas generadas por el proyecto
 salida/
-
-# Contexto local del docente (notas de sesión, no versionar)
-notas_locales
-notas_locales.md
-notas_locales.md

@@ -17,18 +17,22 @@ from modulos.laboratorios.api import PUNTAJE_TOTAL, clave_ejercicio
 TITULO = re.compile(r"^\s*(?:Ejercicio\s+\d{2}|Reto).*?(?:\((\d+) pts\)|·\s+(\d+) pts)\s*$", re.S)
 NOTA = re.compile(r"^Puntaje: (\d+) pts$")
 
-# Ejercicios descritos en la guia y el solucionario que aun no tienen hoja
-# propia donde el alumno responda. Al agregar la hoja, quitar la semana de aqui
-# (el xfail es estricto: el test avisa cuando ya pasa).
-SIN_HOJA_PROPIA = {
-    "13": "el Reto integrador no tiene hoja de trabajo",
-    "14": "el Ejercicio 03 (holguras) no tiene hoja de trabajo",
-}
+def _modulo(clave):
+    return importlib.import_module(REGISTRO_SEMANAS[clave].__module__)
 
 
 def _puntajes(clave):
-    modulo = importlib.import_module(REGISTRO_SEMANAS[clave].__module__)
-    return modulo.PUNTAJES
+    return _modulo(clave).PUNTAJES
+
+
+# Una semana puede declarar EJERCICIOS_SIN_HOJA = {"Reto": "motivo"} si algun
+# ejercicio aun no tiene hoja propia donde el alumno responda. El xfail es
+# estricto: cuando la hoja exista, el test avisa para quitar la declaracion.
+SIN_HOJA_PROPIA = {
+    clave: "; ".join(f"{k}: {v}" for k, v in _modulo(clave).EJERCICIOS_SIN_HOJA.items())
+    for clave in REGISTRO_SEMANAS
+    if getattr(_modulo(clave), "EJERCICIOS_SIN_HOJA", None)
+}
 
 
 def _titulos(ws):

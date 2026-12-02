@@ -21,6 +21,7 @@ from openpyxl import Workbook
 
 from config.estilos import TEMA_LAB
 from modulos import helpers
+from modulos.contenido import texto_pie
 
 LOG = logging.getLogger("excel_lab")
 
@@ -178,13 +179,10 @@ def validar_puntajes(puntajes, sumas=None):
 # Pie, cierre de hoja y ensamblaje del libro (comunes a todas las semanas)
 # ==============================================================================
 
-TEXTO_PIE_BASE = "Curso de ejemplo · Semana {semana} · Institución"
-
-
 def pie_semana(ws, fila, semana, col_fin="G"):
-    """Pie de pagina estandar; solo varia el numero de semana."""
+    """Pie de pagina estandar: ``<curso> · Semana XX · <institucion>`` (curso.json)."""
     return helpers.pie_pagina(
-        ws, fila, TEXTO_PIE_BASE.format(semana=semana), TEMA_LAB,
+        ws, fila, texto_pie(semana), TEMA_LAB,
         col_fin=col_fin,
     )
 
@@ -279,7 +277,6 @@ __all__ = [
     "repartir_puntaje",
     "sumas_por_bloque",
     "validar_puntajes",
-    "TEXTO_PIE_BASE",
     "FONT_TITULO",
     "FONT_SUBTITULO",
     "FONT_SECCION",

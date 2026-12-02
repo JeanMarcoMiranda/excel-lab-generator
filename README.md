@@ -1,100 +1,199 @@
-# Generador de laboratorios y planillas (Excel + openpyxl)
+# Excel Lab Generator
 
-Genera los libros `.xlsx` del curso **Curso de ejemplo (Institución)** y las
-**planillas de notas** por curso/sección. Todo lo generado vive en `salida/`
-(ignorado por git, no se commitea).
+Generador de material docente en Excel con Python y [openpyxl](https://openpyxl.readthedocs.io/):
+**laboratorios** con guía y solucionario, **actividades en clase** y **planillas de
+notas**. El material se describe en código (datasets, ejercicios y puntajes) y el
+motor produce libros `.xlsx` consistentes, verificados y listos para distribuir.
 
-> Guía completa de uso: [`GUIA_USO.md`](GUIA_USO.md).
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![openpyxl](https://img.shields.io/badge/openpyxl-3.1.5-green)
+![tests](https://img.shields.io/badge/tests-pytest-informational)
+![lint](https://img.shields.io/badge/lint-ruff-informational)
+
+---
+
+## Características
+
+- **Laboratorios completos**: hoja de guía, hojas de ejercicio con celdas de trabajo
+  resaltadas y un solucionario docente separado.
+- **Actividades en clase**: libros cortos con dataset y zonas de respuesta, sin guía.
+- **Planillas de notas** por curso y sección a partir de JSON, con esquemas de
+  evaluación configurables y fórmulas de puntos acumulados.
+- **Puntajes con una sola fuente de verdad**: cada laboratorio declara sus puntajes una
+  vez; guía, hojas y solucionario se derivan de ahí y se validan automáticamente.
+- **Registro automático**: agregar material es crear un archivo; no hay listas que
+  mantener a mano.
+- **Estilo uniforme**: temas centralizados y helpers de construcción de hojas.
+- **Verificación**: inspección estática de fórmulas, comprobación de las fórmulas de
+  planillas, recálculo con LibreOffice y vista previa en PDF.
+- **Contenido separado del motor**: el material real vive fuera del repositorio;
+  el repositorio trae solo ejemplos ficticios.
+
+## Requisitos
+
+| Herramienta | Uso | Obligatoria |
+|---|---|---|
+| Python 3.9+ | Motor y tests | Sí |
+| `openpyxl` 3.1.5 | Generación de libros | Sí |
+| `pytest`, `ruff` | Tests y lint | Solo desarrollo |
+| Python 3.10+ del sistema | Scripts de verificación incluidos en `.opencode/skills/minimax-xlsx` (MIT) | Para `--verificar` |
+| LibreOffice (`soffice`) | Recálculo y vista previa PDF | Opcional |
+| [`xl`](https://pypi.org/project/xl-agent-cli/) | Diff celda a celda | Opcional |
 
 ## Instalación
 
 ```bash
+git clone <url-del-repositorio>
+cd excel-lab-generator
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt        # runtime: openpyxl
-.venv/bin/pip install -r requirements-dev.txt    # dev: pytest + ruff
+.venv/bin/pip install -r requirements.txt       # runtime
+.venv/bin/pip install -r requirements-dev.txt   # desarrollo (pytest, ruff)
 ```
 
-> Nota: el `.venv` del entorno de trabajo es Python 3.9, por eso
-> `verificar.py` ejecuta los scripts de la skill con el `python3` del
-> sistema (>= 3.10). Detalle en `AGENTS.md`.
+## Inicio rápido
+
+Un clon recién descargado funciona con el material de `ejemplos/`:
+
+```bash
+make lab SEMANA=01 VERIFY=1     # laboratorio de ejemplo + verificación
+make actividad SEMANA=01        # actividad de ejemplo
+make planillas                  # planilla con alumnos ficticios
+make test                       # suite de tests
+```
+
+Los libros se escriben en `salida/` (no versionado):
+
+```
+salida/
+├── laboratorios/   Laboratorio_SemanaXX_*.xlsx
+├── actividades/    Actividad_SemanaXX_*.xlsx
+├── planillas/      <codigo_curso>/planilla_<seccion>.xlsx
+└── preview/        PDF de revisión visual (make preview)
+```
+
+## Contenido propio
+
+El motor genera lo que define un **paquete de contenido**. Usa `contenido/` si
+existe (está en `.gitignore`); si no, usa `ejemplos/`. La variable de entorno
+`EXCEL_LAB_CONTENIDO` permite forzar uno u otro.
+
+Para empezar con tu material, copia la estructura de `ejemplos/`:
+
+```bash
+cp -R ejemplos contenido
+```
+
+```
+contenido/
+├── __init__.py
+├── curso.json          # nombre del curso e institución (pie de página)
+├── laboratorios/       # semanaXX.py  → crear_semana_XX(output_dir=...)
+├── actividades/        # actividadXX.py → crear_actividad_XX(output_dir=...)
+├── enunciados/         # enunciados de las actividades (Markdown)
+├── planillas.py        # ESQUEMAS = {codigo_curso: EsquemaPlanilla}
+├── verificacion.py     # ERRORES_ESPERADOS intencionales
+└── tests/              # tests propios del contenido (opcional)
+```
+
+> **Privacidad.** `contenido/` (material, solucionarios y claves) y
+> `datos/alumnos/**/*.json` (datos personales) nunca se versionan. Respáldalos por
+> separado, por ejemplo en un repositorio privado.
 
 ## Uso
 
+### CLI
+
 ```bash
-.venv/bin/python main.py --laboratorios --semana 06 --verificar  # un lab (uso diario)
-.venv/bin/python main.py --laboratorios --todos --verificar      # todos los labs (solo explícito)
-.venv/bin/python main.py --planillas                             # solo planillas
-.venv/bin/python main.py --listar                                # semanas registradas
-.venv/bin/python main.py --salida /tmp/demo --planillas
+.venv/bin/python main.py --laboratorios --semana 01 [--semana 02 ...] [--verificar]
+.venv/bin/python main.py --laboratorios --todos
+.venv/bin/python main.py --actividades --semana 01
+.venv/bin/python main.py --planillas
+.venv/bin/python main.py --listar
 ```
 
-> `--laboratorios` requiere selector: `--semana XX` (repetible) o `--todos`.
-> Sin flags el CLI falla con ayuda en vez de regenerar todo por accidente.
+| Opción | Descripción |
+|---|---|
+| `--laboratorios` / `--actividades` | Qué generar. Exigen un selector: `--semana XX` (repetible) o `--todos`. |
+| `--planillas` | Una planilla por cada JSON de alumnos. |
+| `--verificar` | Verifica lo generado (`--no-recalc` omite LibreOffice; `--preview` genera PDF). |
+| `--listar` | Muestra las semanas de laboratorio disponibles. |
+| `--salida DIR` | Directorio base de salida (por defecto `salida/`). |
+| `-q` / `-v` | Menos o más detalle en el log. |
 
-Atajos `make`: `lab SEMANA=06` (un lab), `labs` (todos), `verificar`
-(solo verifica lo ya generado), `test`, `lint`, `preview` (PDF en
-`salida/preview/` para revisión visual), `diff A=... B=...` (requiere `xl`).
-Agrega `VERIFY=1` a `lab`/`labs` para verificar al generar
-(ej. `make lab SEMANA=06 VERIFY=1`).
+Sin selector, el CLI se detiene con un mensaje de ayuda en lugar de regenerar todo.
 
-## Estructura
+### Makefile
 
-```text
-main.py                  # CLI (laboratorios + planillas + verificación)
-verificar.py             # Nivel 1 estático + assert de puntos + Nivel 2 LibreOffice
-config/estilos.py        # TEMA_LAB / TEMA_PLANILLA (únicos estilos permitidos)
-config/settings.py       # rutas + asegurar_directorios()
-modulos/helpers.py       # constructores de hoja (reciben un Tema)
-modulos/registro.py      # autodescubrimiento semanaXX.py / actividadXX.py
-modulos/laboratorios/    # una semana por archivo + api.py (REGISTRO_SEMANAS automático)
-modulos/actividades/     # una actividad por archivo + api.py (REGISTRO_ACTIVIDADES automático)
-modulos/planillas/       # generador desde datos/alumnos/<curso>/<seccion>.json
-datos/alumnos/           # JSON reales de alumnos (no versionados)
-datos/ejemplos/alumnos/  # JSON ficticio de referencia (tests)
-tests/                   # pytest
+| Objetivo | Acción |
+|---|---|
+| `make lab SEMANA=XX [VERIFY=1]` | Un laboratorio |
+| `make labs [VERIFY=1]` | Todos los laboratorios |
+| `make actividad SEMANA=XX [VERIFY=1]` | Una actividad |
+| `make actividades [VERIFY=1]` | Todas las actividades |
+| `make planillas [VERIFY=1]` | Planillas de notas |
+| `make verificar` | Verifica lo ya generado en `salida/` |
+| `make preview` | Renderiza cada libro a PDF |
+| `make diff A=... B=...` | Compara dos libros celda a celda |
+| `make test` / `make lint` | Tests y lint |
+
+## Crear material
+
+Las recetas detalladas están en la [guía de uso](GUIA_USO.md). En resumen:
+
+**Laboratorio.** Crea `contenido/laboratorios/semanaXX.py` a partir del ejemplo.
+Declara `PUNTAJES` (suma 20), arma la guía, las hojas de ejercicio y el
+solucionario con los helpers de `modulos.laboratorios.api` y expón
+`crear_semana_XX(output_dir=...)`. No hace falta registrarlo.
+
+**Actividad.** Crea `contenido/actividades/actividadXX.py` con los helpers de
+`modulos.actividades.api`, valida el dataset contra los valores esperados y expón
+`crear_actividad_XX(output_dir=...)`. Redacta su enunciado en `contenido/enunciados/`.
+
+**Planilla.** Agrega `datos/alumnos/<codigo_curso>/<seccion>.json`. Si el curso
+necesita columnas propias, registra su esquema en `contenido/planillas.py`.
+
+## Estructura del proyecto
+
+```
+├── main.py                 CLI
+├── verificar.py            Verificación de los libros generados
+├── config/
+│   ├── settings.py         Rutas y selección del paquete de contenido
+│   └── estilos.py          Temas y formatos numéricos (única fuente de estilos)
+├── modulos/
+│   ├── helpers.py          Construcción de hojas (independiente del tema)
+│   ├── contenido.py        Acceso al contenido activo (curso, esquemas, errores)
+│   ├── registro.py         Descubrimiento automático de semanas y actividades
+│   ├── laboratorios/api.py Interfaz para laboratorios (helpers, puntajes, ensamblado)
+│   ├── actividades/api.py  Interfaz para actividades
+│   └── planillas/          Planillas desde JSON y desde exportes del aula virtual
+├── ejemplos/               Contenido ficticio de referencia
+├── datos/alumnos/          JSON de alumnos (solo locales)
+└── tests/                  Tests del motor
 ```
 
-## Agregar una semana
+## Verificación
 
-1. Duplica `modulos/laboratorios/semana05.py` como `semana0X.py` (referencia
-   de convenciones). Usa solo `modulos.laboratorios.api` (`pie_semana` vía tu
-   `pie(...)` local, `finalizar_hoja` por hoja, `ensamblar_libro` al final).
-2. No hay que registrarla: `REGISTRO_SEMANAS` se arma solo a partir de los archivos `semanaXX.py` (`modulos/registro.py`); basta con que el módulo defina `crear_semana_0X(output_dir=...)`.
-3. Genera y verifica: `.venv/bin/python main.py --laboratorios --semana 0X --verificar`.
-4. Revisa el PDF con `make preview`.
+`--verificar` (o `make verificar`) aplica varios controles sobre cada libro:
 
-## Agregar una planilla
+1. **Estático**: busca errores de fórmula cacheados, referencias a hojas inexistentes
+   y celdas malformadas. Las funciones en español aparecen como avisos, no como errores.
+2. **Planillas**: recalcula la fórmula de puntos esperada y la compara con la escrita.
+3. **Dinámico**: recalcula las planillas con LibreOffice.
+4. **Visual**: `make preview` genera un PDF por libro para revisarlo.
 
-1. Crea `datos/alumnos/<codigo_curso>/<seccion>.json` (`curso`,
-   `codigo_curso`, `seccion`, `alumnos` con `codigo` único y
-   `nombre_completo` no vacío). Copia el formato de
-   `datos/ejemplos/alumnos/`; los JSON reales quedan fuera de git
-   (`.gitignore`) porque contienen datos personales.
-2. Si el curso tiene estructura propia, regístrala en `esquema_para_curso()`
-   (`modulos/planillas/generador.py`).
-3. Genera y verifica: `.venv/bin/python main.py --planillas --verificar`.
+Los errores mostrados a propósito, con fines didácticos, se declaran en
+`ERRORES_ESPERADOS` del paquete de contenido; cualquier otro bloquea la verificación.
 
-## Errores de celda intencionales
+## Desarrollo
 
-Algunos laboratorios muestran errores de Excel **a propósito** (valor
-pedagógico, p. ej. la bitácora de errores de la semana 02 o el `#N/A` de la
-BUSCARV sin `SI.ERROR` en la semana 06). `verificar.py` los tolera solo si
-están registrados en `ERRORES_ESPERADOS`:
-
-```python
-ERRORES_ESPERADOS = {
-    "Laboratorio_Semana06_ProcesamientoDatos.xlsx": {
-        ("99_Solucionario_Docente", "C29"): "#N/A",  # por qué es intencional
-    },
-}
+```bash
+make test   # tests del motor (+ contenido/tests si existe)
+make lint   # ruff
 ```
 
-Receta: si tu ejercicio necesita mostrar un error (`#DIV/0!`, `#N/A`,
-`#REF!`), añade la entrada con un comentario que explique el motivo
-pedagógico y vuelve a correr la verificación. Cualquier otro `error_value`
-bloquea.
-
-## Ramas (gitflow)
-
-`main` (estable) ← `develop` ← `feature/*` / `docs/*`. Detalle de trabajo
-interno para agentes en `AGENTS.md`.
+- Código, documentación y mensajes de commit en español.
+- Commits con prefijo convencional (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`).
+- Flujo gitflow: `feature/*` → `develop` → `release/*` → `main`.
+- Las pautas para asistentes de código están en [`AGENTS.md`](AGENTS.md) y los
+  cambios por versión, en [`CHANGELOG.md`](CHANGELOG.md).

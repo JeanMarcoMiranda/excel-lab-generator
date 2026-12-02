@@ -1,0 +1,11 @@
+{
+  "curso": "Curso de ejemplo",
+  "codigo_curso": "curso_ejemplo",
+  "seccion": "A",
+  "alumnos": [
+    {"codigo": "000001", "nombre_completo": "Apellido Uno, Nombre Ejemplo", "seccion": "A"},
+    {"codigo": "000002", "nombre_completo": "Apellido Dos, Nombre Ejemplo", "seccion": "A"},
+    {"codigo": "000003", "nombre_completo": "Apellido Tres, Nombre Ejemplo", "seccion": "B"},
+    {"codigo": "000004", "nombre_completo": "Apellido Cuatro, Nombre Ejemplo", "seccion": "B"}
+  ]
+}

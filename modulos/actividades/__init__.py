@@ -1,17 +1,22 @@
-"""Actividades en clase del curso.
+"""Actividades en clase: motor comun (``api.py``) + registro de actividades.
 
-A diferencia de los laboratorios (que llevan hoja de instrucciones
-``00_Guia_Laboratorio`` y solucionario docente), las actividades en clase son
-archivos Excel simples: solo dataset + celdas amarillas de trabajo. Las
-indicaciones paso a paso viven en LMS, no en el libro.
+A diferencia de los laboratorios (guia ``00_Guia_Laboratorio`` + solucionario
+docente), una actividad es un libro corto: dataset + celdas amarillas de
+trabajo; las indicaciones viven fuera del libro (p. ej. en el aula virtual).
 
-``REGISTRO_ACTIVIDADES`` se arma solo: cada ``actividadXX.py`` de este paquete
-debe definir ``crear_actividad_XX(output_dir=...)``. Para agregar una actividad
-basta con crear el archivo.
+``REGISTRO_ACTIVIDADES`` se arma solo con los ``actividadXX.py`` del subpaquete
+``actividades`` del contenido activo. Cada modulo debe definir
+``crear_actividad_XX(output_dir=...)``.
 """
 
+from modulos.contenido import subpaquete
 from modulos.registro import descubrir
 
-REGISTRO_ACTIVIDADES = descubrir(__name__, __path__, "actividad", "crear_actividad_")
+_PAQUETE = subpaquete("actividades")
+
+REGISTRO_ACTIVIDADES = (
+    descubrir(_PAQUETE.__name__, _PAQUETE.__path__, "actividad", "crear_actividad_")
+    if _PAQUETE else {}
+)
 
 __all__ = ["REGISTRO_ACTIVIDADES"]
