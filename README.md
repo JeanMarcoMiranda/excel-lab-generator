@@ -46,9 +46,10 @@ config/estilos.py        # TEMA_LAB / TEMA_PLANILLA (únicos estilos permitidos)
 config/settings.py       # rutas + asegurar_directorios()
 modulos/helpers.py       # constructores de hoja (reciben un Tema)
 modulos/laboratorios/    # una semana por archivo + api.py + REGISTRO_SEMANAS
+modulos/actividades/     # una actividad por archivo + api.py + REGISTRO_ACTIVIDADES
 modulos/planillas/       # generador desde datos/alumnos/<curso>/<seccion>.json
 datos/alumnos/           # JSON de alumnos por curso/sección
-tests/                   # pytest (27 tests)
+tests/                   # pytest
 ```
 
 ## Agregar una semana
